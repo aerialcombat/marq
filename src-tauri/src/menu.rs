@@ -1,11 +1,31 @@
 //! Native application menu. Item ids are frontend command ids; the frontend's
 //! command registry is the single place they are implemented.
+//!
+//! macOS shows one menu bar for the app; Windows and Linux show this menu
+//! inside every window. Labels use `&` mnemonics (Alt+F opens File on
+//! Windows; muda strips them on macOS), so literal `&` must be written `&&`.
 
 use std::path::PathBuf;
 use tauri::menu::{Menu, MenuItemBuilder, PredefinedMenuItem, Submenu, SubmenuBuilder};
 use tauri::{AppHandle, Runtime};
 
 pub const RECENT_PREFIX: &str = "recent:";
+
+const MAC: bool = cfg!(target_os = "macos");
+
+/// The macOS shortcut there, `other` elsewhere. Ctrl+Alt+<letter> is avoided
+/// off macOS: on many European Windows layouts it is AltGr, which types
+/// characters such as `@` (Ctrl+Alt+Q on German keyboards).
+fn shortcut<'a>(mac: &'a str, other: Option<&'a str>) -> Option<&'a str> {
+    if MAC { Some(mac) } else { other }
+}
+
+/// Menu text for an Open Recent entry: "name — folder", with `&` escaped.
+pub fn recent_label(path: &std::path::Path) -> String {
+    let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    let parent = path.parent().map(|d| d.display().to_string()).unwrap_or_default();
+    format!("{name} — {parent}").replace('&', "&&")
+}
 
 fn item<R: Runtime>(
     app: &AppHandle<R>,
@@ -21,16 +41,14 @@ fn item<R: Runtime>(
 }
 
 fn recent_menu<R: Runtime>(app: &AppHandle<R>, recent: &[PathBuf]) -> tauri::Result<Submenu<R>> {
-    let mut b = SubmenuBuilder::new(app, "Open Recent");
+    let mut b = SubmenuBuilder::new(app, "Open &Recent");
     for (i, p) in recent.iter().enumerate() {
-        let label = p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
-        let parent = p.parent().map(|d| d.display().to_string()).unwrap_or_default();
-        b = b.item(&item(app, &format!("{RECENT_PREFIX}{i}"), &format!("{label} — {parent}"), None)?);
+        b = b.item(&item(app, &format!("{RECENT_PREFIX}{i}"), &recent_label(p), None)?);
     }
     if !recent.is_empty() {
         b = b.separator();
     }
-    b.item(&item(app, "file.clearRecent", "Clear Recent", None)?).build()
+    b.item(&item(app, "file.clearRecent", "&Clear Recent", None)?).build()
 }
 
 pub fn build<R: Runtime>(app: &AppHandle<R>, recent: &[PathBuf]) -> tauri::Result<Menu<R>> {
@@ -51,24 +69,26 @@ pub fn build<R: Runtime>(app: &AppHandle<R>, recent: &[PathBuf]) -> tauri::Resul
             .build()?,
     )?;
 
-    let mut file = SubmenuBuilder::new(app, "File")
-        .item(&item(app, "file.new", "New", Some("CmdOrCtrl+N"))?)
-        .item(&item(app, "file.open", "Open…", Some("CmdOrCtrl+O"))?)
+    let mut file = SubmenuBuilder::new(app, "&File")
+        .item(&item(app, "file.new", "&New", Some("CmdOrCtrl+N"))?)
+        .item(&item(app, "file.open", "&Open…", Some("CmdOrCtrl+O"))?)
         .item(&recent_menu(app, recent)?)
         .separator()
-        .item(&item(app, "file.save", "Save", Some("CmdOrCtrl+S"))?)
-        .item(&item(app, "file.saveAs", "Save As…", Some("CmdOrCtrl+Shift+S"))?)
+        .item(&item(app, "file.save", "&Save", Some("CmdOrCtrl+S"))?)
+        .item(&item(app, "file.saveAs", "Save &As…", Some("CmdOrCtrl+Shift+S"))?)
         .separator()
-        .item(&item(app, "file.close", "Close Window", Some("CmdOrCtrl+W"))?);
-    if !cfg!(target_os = "macos") {
-        file = file.separator().item(&item(app, "app.quit", "Exit", Some("CmdOrCtrl+Q"))?);
+        .item(&item(app, "file.close", "&Close Window", Some("CmdOrCtrl+W"))?);
+    if !MAC {
+        // Windows convention is Alt+F4 (handled by the OS); Linux uses Ctrl+Q.
+        let exit = if cfg!(windows) { None } else { Some("Ctrl+Q") };
+        file = file.separator().item(&item(app, "app.quit", "E&xit", exit)?);
     }
     menu.append(&file.build()?)?;
 
     menu.append(
-        &SubmenuBuilder::new(app, "Edit")
-            .item(&item(app, "edit.undo", "Undo", Some("CmdOrCtrl+Z"))?)
-            .item(&item(app, "edit.redo", "Redo", Some("CmdOrCtrl+Shift+Z"))?)
+        &SubmenuBuilder::new(app, "&Edit")
+            .item(&item(app, "edit.undo", "&Undo", Some("CmdOrCtrl+Z"))?)
+            .item(&item(app, "edit.redo", "&Redo", shortcut("Cmd+Shift+Z", Some("Ctrl+Y")))?)
             .separator()
             .item(&PredefinedMenuItem::cut(app, None)?)
             .item(&PredefinedMenuItem::copy(app, None)?)
@@ -77,7 +97,7 @@ pub fn build<R: Runtime>(app: &AppHandle<R>, recent: &[PathBuf]) -> tauri::Resul
             .build()?,
     )?;
 
-    let mut para = SubmenuBuilder::new(app, "Paragraph");
+    let mut para = SubmenuBuilder::new(app, "&Paragraph");
     for level in 1..=6 {
         para = para.item(&item(
             app,
@@ -90,20 +110,21 @@ pub fn build<R: Runtime>(app: &AppHandle<R>, recent: &[PathBuf]) -> tauri::Resul
         &para
             .item(&item(app, "block.paragraph", "Paragraph", Some("CmdOrCtrl+0"))?)
             .separator()
-            .item(&item(app, "block.table", "Table", Some("CmdOrCtrl+Alt+T"))?)
-            .item(&item(app, "block.codeBlock", "Code Fences", Some("CmdOrCtrl+Alt+C"))?)
-            .item(&item(app, "block.quote", "Quote", Some("CmdOrCtrl+Alt+Q"))?)
+            // Off macOS these follow Typora's Windows shortcuts.
+            .item(&item(app, "block.table", "Table", shortcut("Cmd+Alt+T", Some("Ctrl+T")))?)
+            .item(&item(app, "block.codeBlock", "Code Fences", shortcut("Cmd+Alt+C", Some("Ctrl+Shift+K")))?)
+            .item(&item(app, "block.quote", "Quote", shortcut("Cmd+Alt+Q", Some("Ctrl+Shift+Q")))?)
             .separator()
-            .item(&item(app, "block.orderedList", "Ordered List", Some("CmdOrCtrl+Alt+O"))?)
-            .item(&item(app, "block.bulletList", "Unordered List", Some("CmdOrCtrl+Alt+U"))?)
-            .item(&item(app, "block.taskList", "Task List", Some("CmdOrCtrl+Alt+X"))?)
+            .item(&item(app, "block.orderedList", "Ordered List", shortcut("Cmd+Alt+O", Some("Ctrl+Shift+[")))?)
+            .item(&item(app, "block.bulletList", "Unordered List", shortcut("Cmd+Alt+U", Some("Ctrl+Shift+]")))?)
+            .item(&item(app, "block.taskList", "Task List", shortcut("Cmd+Alt+X", None))?)
             .separator()
             .item(&item(app, "block.rule", "Horizontal Line", None)?)
             .build()?,
     )?;
 
     menu.append(
-        &SubmenuBuilder::new(app, "Format")
+        &SubmenuBuilder::new(app, "F&ormat")
             .item(&item(app, "mark.strong", "Strong", Some("CmdOrCtrl+B"))?)
             .item(&item(app, "mark.emphasis", "Emphasis", Some("CmdOrCtrl+I"))?)
             .item(&item(app, "mark.code", "Code", Some("CmdOrCtrl+Shift+`"))?)
@@ -113,7 +134,7 @@ pub fn build<R: Runtime>(app: &AppHandle<R>, recent: &[PathBuf]) -> tauri::Resul
     )?;
 
     menu.append(
-        &SubmenuBuilder::new(app, "View")
+        &SubmenuBuilder::new(app, "&View")
             .item(&item(app, "view.sourceMode", "Source Code Mode", Some("CmdOrCtrl+/"))?)
             .separator()
             .item(&item(app, "view.themeSystem", "Theme: Match System", None)?)
@@ -135,5 +156,31 @@ pub fn build<R: Runtime>(app: &AppHandle<R>, recent: &[PathBuf]) -> tauri::Resul
             .build()?,
     )?;
 
+    if !MAC {
+        menu.append(
+            &SubmenuBuilder::new(app, "&Help")
+                .item(&PredefinedMenuItem::about(app, Some("&About Marq"), None)?)
+                .build()?,
+        )?;
+    }
+
     Ok(menu)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::path::Path;
+
+    #[test]
+    fn recent_labels_escape_mnemonics() {
+        assert_eq!(recent_label(Path::new("/docs/R&D notes.md")), "R&&D notes.md — /docs");
+        assert_eq!(recent_label(Path::new("/a & b/x.md")), "x.md — /a && b");
+    }
+
+    #[test]
+    fn shortcuts_avoid_ctrl_alt_off_macos() {
+        assert_eq!(shortcut("Cmd+Alt+T", Some("Ctrl+T")), Some(if MAC { "Cmd+Alt+T" } else { "Ctrl+T" }));
+        assert_eq!(shortcut("Cmd+Alt+X", None), if MAC { Some("Cmd+Alt+X") } else { None });
+    }
 }
