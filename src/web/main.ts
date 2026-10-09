@@ -3,6 +3,9 @@
 
 import { SAMPLE } from './sample'
 import '@milkdown/crepe/theme/common/style.css'
+// The landing page's display face, bundled so the page makes no font requests.
+import '@fontsource/instrument-serif/latin-400.css'
+import '@fontsource/instrument-serif/latin-400-italic.css'
 import '../ui/tokens.css'
 import '../ui/app.css'
 import '../ui/document.css'

@@ -14,8 +14,12 @@
   --text-size-small: 0.875em;
   --line-height: 1.7;
   --line-height-tight: 1.25;
-  --text-display: clamp(56px, 11vw, 104px);
-  --tracking-wide: 0.18em;
+  /* Display face for the web landing page only; self-hosted, see web/main.ts. */
+  --font-display: 'Instrument Serif', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+  --text-hero: clamp(46px, 7.6vw, 96px);
+  --text-display-2: clamp(32px, 4.4vw, 52px);
+  --tracking-wide: 0.14em;
+  --tracking-tight: -0.02em;
   --heading-1: 2em;
   --heading-2: 1.55em;
   --heading-3: 1.3em;
@@ -35,7 +39,12 @@
   --column-width: 820px;
   --radius-small: 3px;
   --radius: 6px;
+  --radius-large: 14px;
+  --radius-pill: 999px;
   --rule-width: 1px;
+  --duration: 160ms;
+  --duration-slow: 700ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --quote-bar: 4px;
 
   --color-bg: #ffffff;
@@ -75,6 +84,14 @@
   --syntax-property: #0550ae;
   --syntax-function: #8250df;
   --syntax-meta: #57606a;
+  --color-paper: #fbfaf7;
+  --color-ink: #1f2328;
+  --color-on-ink: #ffffff;
+  --color-mark: rgba(255, 208, 0, 0.45);
+  --color-grid: rgba(31, 35, 40, 0.08);
+  --color-glow: rgba(9, 105, 218, 0.1);
+  --shadow-3: 0 0 0 1px rgba(31, 35, 40, 0.06), 0 2px 4px rgba(31, 35, 40, 0.04), 0 24px 48px -12px rgba(31, 35, 40, 0.18),
+    0 48px 96px -24px rgba(31, 35, 40, 0.16);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -116,6 +133,13 @@
     --syntax-property: #79c0ff;
     --syntax-function: #d2a8ff;
     --syntax-meta: #8b949e;
+    --color-paper: #161719;
+    --color-ink: #eceef1;
+    --color-on-ink: #161719;
+    --color-mark: rgba(250, 204, 21, 0.3);
+    --color-grid: rgba(255, 255, 255, 0.07);
+    --color-glow: rgba(88, 166, 255, 0.12);
+    --shadow-3: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 24px 48px -12px rgba(0, 0, 0, 0.6), 0 48px 96px -24px rgba(0, 0, 0, 0.5);
   }
 }
 
@@ -157,6 +181,13 @@
   --syntax-property: #79c0ff;
   --syntax-function: #d2a8ff;
   --syntax-meta: #8b949e;
+  --color-paper: #161719;
+  --color-ink: #eceef1;
+  --color-on-ink: #161719;
+  --color-mark: rgba(250, 204, 21, 0.3);
+  --color-grid: rgba(255, 255, 255, 0.07);
+  --color-glow: rgba(88, 166, 255, 0.12);
+  --shadow-3: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 24px 48px -12px rgba(0, 0, 0, 0.6), 0 48px 96px -24px rgba(0, 0, 0, 0.5);
 }
 
 /* Crepe (menus, handles, toolbars) reads its own variables; derive them from

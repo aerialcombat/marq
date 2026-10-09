@@ -28,12 +28,11 @@ const kitchenSink = readFileSync(new URL('../corpus/kitchen-sink.md', import.met
 test.describe('landing', () => {
   test('shows a calm empty state with drop zone and link field', async ({ page }) => {
     await gotoWeb(page)
-    await expect(page.getByRole('heading', { level: 1, name: 'marq' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'Markdown, beautifully marked up.' })).toBeVisible()
     await expect(page.getByTestId('drop-zone')).toContainText('drop a file anywhere')
     await expect(page.getByRole('button', { name: 'Open a file' })).toBeVisible()
     await expect(page.getByLabel('Or open from a link')).toBeVisible()
-    // The hero carries the name; the bar's brand returns once a document is open.
-    await expect(page.locator('.web-brand')).toBeHidden()
+    await expect(page.locator('.web-brand')).toHaveText('marq')
     await expect(page).toHaveTitle('Marq')
     // Nothing to save or switch mode on yet.
     await expect(page.locator('[data-action="save"]')).toBeHidden()
@@ -52,7 +51,7 @@ test.describe('landing', () => {
     await gotoWeb(page)
     await page.getByRole('button', { name: 'Try it with a sample' }).click()
     await expect(editor(page).getByRole('heading', { level: 1, name: 'Welcome to Marq' })).toBeVisible()
-    await expect(page.locator('.web-brand')).toHaveText('Marq')
+    await expect(page.getByTestId('drop-zone')).toBeHidden()
   })
 })
 
