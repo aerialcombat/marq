@@ -11,21 +11,31 @@ declare global {
       emit(event: string, payload: unknown): void
       dialogs: unknown[]
       dialogAnswer: string
+      platform: 'macos' | 'windows'
+      savePath: string
     }
   }
 }
 
 export const DOC = '/docs/test.md'
 
+export interface HarnessOptions {
+  /** Emulate the Windows webview (asset URLs, save dialog paths). */
+  platform?: 'macos' | 'windows'
+}
+
+const platformQuery = (options: HarnessOptions) => (options.platform ? `platform=${options.platform}` : '')
+
 /** Open `markdown` as a file in a fresh window and wait for the editor. */
-export async function openDoc(page: Page, markdown: string, path = DOC): Promise<void> {
-  await page.goto(`/test/harness/?file=${encodeURIComponent(path)}&seed=${encodeURIComponent(markdown)}`)
+export async function openDoc(page: Page, markdown: string, path = DOC, options: HarnessOptions = {}): Promise<void> {
+  const file = `file=${encodeURIComponent(path)}&seed=${encodeURIComponent(markdown)}`
+  await page.goto(`/test/harness/?${[file, platformQuery(options)].filter(Boolean).join('&')}`)
   await page.locator('.ProseMirror').waitFor()
 }
 
 /** A new, untitled window. */
-export async function openBlank(page: Page): Promise<void> {
-  await page.goto('/test/harness/')
+export async function openBlank(page: Page, options: HarnessOptions = {}): Promise<void> {
+  await page.goto(`/test/harness/?${platformQuery(options)}`)
   await page.locator('.ProseMirror').waitFor()
 }
 

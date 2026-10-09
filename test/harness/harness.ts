@@ -1,6 +1,8 @@
 // Browser test harness: runs the real frontend against Tauri's official IPC
 // mocks, with an in-memory file system. Not part of the app bundle.
 // Open http://localhost:1420/test/harness/?file=/docs/sample.md
+// Add &platform=windows to behave like the Windows webview: asset URLs are
+// http://asset.localhost/<path> and the save dialog returns a C:\ path.
 
 import { clearMocks, mockConvertFileSrc, mockIPC, mockWindows } from '@tauri-apps/api/mocks'
 
@@ -45,8 +47,13 @@ for (const [path, text] of Object.entries((window as { harnessSeed?: Record<stri
   files.set(path, text)
 }
 
+const platform = params.get('platform') === 'windows' ? 'windows' : 'macos'
+
 const log: { cmd: string; args: unknown }[] = []
 const harness = {
+  platform,
+  /** What the mocked save dialog answers. */
+  savePath: platform === 'windows' ? 'C:\\Users\\me\\Documents\\saved.md' : '/docs/saved.md',
   files,
   log,
   menu: (id: string) => emit('menu', id),
@@ -60,7 +67,7 @@ let emit: (event: string, payload: unknown) => void = () => {}
 
 clearMocks()
 mockWindows('doc-0')
-mockConvertFileSrc('macos')
+mockConvertFileSrc(platform)
 mockIPC(
   (cmd, args) => {
     log.push({ cmd, args })
@@ -80,7 +87,7 @@ mockIPC(
         harness.dialogs.push(a)
         return harness.dialogAnswer
       case 'plugin:dialog|save':
-        return '/docs/saved.md'
+        return harness.savePath
       default:
         return null
     }

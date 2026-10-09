@@ -1,5 +1,6 @@
 mod files;
 mod menu;
+mod paths;
 
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -52,26 +53,37 @@ fn focused_window<R: Runtime>(app: &AppHandle<R>) -> Option<WebviewWindow<R>> {
         .cloned()
 }
 
-/// Show `path`: focus the window that already has it, offer it to the focused
-/// window (which loads it in place if it is an untouched blank document), or
-/// open a new window.
-fn route_open<R: Runtime>(app: &AppHandle<R>, path: PathBuf) {
-    let path = std::fs::canonicalize(&path).unwrap_or(path);
+/// The window already showing `path`, if any.
+fn window_showing<R: Runtime>(app: &AppHandle<R>, path: &Path) -> Option<WebviewWindow<R>> {
     let state = app.state::<AppState>();
-    let existing = state
+    let label = state
         .paths
         .lock()
         .unwrap()
         .iter()
-        .find(|(_, p)| **p == path)
+        .find(|(_, p)| paths::same_file(p, path))
         .map(|(label, _)| label.clone());
-    if let Some(w) = existing.and_then(|l| app.get_webview_window(&l)) {
-        let _ = w.unminimize();
-        let _ = w.set_focus();
+    label.and_then(|l| app.get_webview_window(&l))
+}
+
+fn bring_to_front<R: Runtime>(w: &WebviewWindow<R>) {
+    let _ = w.unminimize();
+    let _ = w.set_focus();
+}
+
+/// Show `path`: focus the window that already has it, offer it to the focused
+/// window (which loads it in place if it is an untouched blank document), or
+/// open a new window.
+fn route_open<R: Runtime>(app: &AppHandle<R>, path: PathBuf) {
+    let path = paths::normalize(&path);
+    if let Some(w) = window_showing(app, &path) {
+        bring_to_front(&w);
         return;
     }
+    let state = app.state::<AppState>();
     match focused_window(app) {
         Some(w) if state.ready.lock().unwrap().contains(w.label()) => {
+            bring_to_front(&w);
             let _ = app.emit_to(w.label(), "open-path", path.to_string_lossy());
         }
         Some(w) => {
@@ -80,6 +92,60 @@ fn route_open<R: Runtime>(app: &AppHandle<R>, path: PathBuf) {
         None => {
             let _ = new_window(app, Some(path));
         }
+    }
+}
+
+/// Open several files at once (Finder, Explorer, a second launch): the first
+/// is routed like any open, the rest get their own windows — offering them all
+/// to one blank window would make them replace each other.
+fn open_paths<R: Runtime>(app: &AppHandle<R>, paths: Vec<PathBuf>) {
+    let mut paths = paths.into_iter();
+    if let Some(first) = paths.next() {
+        route_open(app, first);
+    }
+    for p in paths {
+        let _ = open_in_own_window(app, p);
+    }
+}
+
+/// A new window for `path`, unless a window already shows it.
+fn open_in_own_window<R: Runtime>(app: &AppHandle<R>, path: PathBuf) -> tauri::Result<()> {
+    let path = paths::normalize(&path);
+    match window_showing(app, &path) {
+        Some(w) => {
+            bring_to_front(&w);
+            Ok(())
+        }
+        None => new_window(app, Some(path)),
+    }
+}
+
+// ---------------------------------------------------------------- quitting
+
+/// Quit closes windows one at a time, so each unsaved-changes prompt appears
+/// in front, alone; the next window closes when the previous is destroyed.
+/// Cancelling any prompt (`cancel_quit`) stops the chain. Once the last window
+/// is gone the run loop exits (see `RunEvent::ExitRequested`).
+fn quit<R: Runtime>(app: &AppHandle<R>) {
+    app.state::<AppState>().quitting.store(true, Ordering::SeqCst);
+    if !close_next_for_quit(app, None) {
+        app.exit(0);
+    }
+}
+
+/// Close one remaining window (preferring the focused one), skipping
+/// `closing`, which is already on its way out. Returns false if none remain.
+fn close_next_for_quit<R: Runtime>(app: &AppHandle<R>, closing: Option<&str>) -> bool {
+    let next = focused_window(app)
+        .filter(|w| Some(w.label()) != closing)
+        .or_else(|| app.webview_windows().into_values().find(|w| Some(w.label()) != closing));
+    match next {
+        Some(w) => {
+            bring_to_front(&w);
+            let _ = w.close();
+            true
+        }
+        None => false,
     }
 }
 
@@ -131,11 +197,11 @@ fn window_ready(window: WebviewWindow, state: State<AppState>) -> Option<PathBuf
 
 #[tauri::command]
 fn set_document_path<R: Runtime>(app: AppHandle<R>, window: WebviewWindow<R>, path: PathBuf) {
-    let path = std::fs::canonicalize(&path).unwrap_or(path);
+    let path = paths::normalize(&path);
     let state = app.state::<AppState>();
     state.paths.lock().unwrap().insert(window.label().to_string(), path.clone());
     let mut recent = state.recent.lock().unwrap().clone();
-    recent.retain(|p| *p != path);
+    recent.retain(|p| !paths::same_file(p, &path));
     recent.insert(0, path);
     recent.truncate(MAX_RECENT);
     set_recent(&app, recent);
@@ -143,16 +209,12 @@ fn set_document_path<R: Runtime>(app: AppHandle<R>, window: WebviewWindow<R>, pa
 
 #[tauri::command]
 fn open_in_new_window<R: Runtime>(app: AppHandle<R>, path: Option<PathBuf>) -> Result<(), String> {
+    // Never route back to the caller: always a new window unless already open.
     match path {
-        Some(p) => {
-            // Never route back to the caller: always a new window unless already open.
-            let state = app.state::<AppState>();
-            let open = state.paths.lock().unwrap().values().any(|q| *q == p);
-            if open { route_open(&app, p) } else { new_window(&app, Some(p)).map_err(|e| e.to_string())? }
-        }
-        None => new_window(&app, None).map_err(|e| e.to_string())?,
+        Some(p) => open_in_own_window(&app, p),
+        None => new_window(&app, None),
     }
-    Ok(())
+    .map_err(|e| e.to_string())
 }
 
 /// A window refused to close (the user kept unsaved changes): abandon quitting.
@@ -181,16 +243,7 @@ fn on_menu<R: Runtime>(app: &AppHandle<R>, id: &str) {
             });
         }
         "file.clearRecent" => set_recent(app, Vec::new()),
-        "app.quit" => {
-            app.state::<AppState>().quitting.store(true, Ordering::SeqCst);
-            let windows: Vec<_> = app.webview_windows().into_values().collect();
-            if windows.is_empty() {
-                app.exit(0);
-            }
-            for w in windows {
-                let _ = w.close();
-            }
-        }
+        "app.quit" => quit(app),
         _ if id.starts_with(menu::RECENT_PREFIX) => {
             let index: usize = id[menu::RECENT_PREFIX.len()..].parse().unwrap_or(usize::MAX);
             let path = app.state::<AppState>().recent.lock().unwrap().get(index).cloned();
@@ -208,17 +261,20 @@ fn on_menu<R: Runtime>(app: &AppHandle<R>, id: &str) {
 
 // ---------------------------------------------------------------- entry
 
-fn paths_from_args() -> Vec<PathBuf> {
-    std::env::args_os()
-        .skip(1)
-        .map(PathBuf::from)
-        .filter(|p| p.is_file())
-        .collect()
-}
-
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    // Must be the first plugin. A second launch (double-click in Explorer,
+    // "Open with", `marq file.md`) exits and hands its arguments to us.
+    #[cfg(any(target_os = "windows", target_os = "linux"))]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, argv, cwd| {
+        let files = paths::from_args(argv.into_iter().skip(1).map(Into::into), Path::new(&cwd));
+        if files.is_empty() {
+            let _ = new_window(app, None);
+        }
+        open_paths(app, files);
+    }));
+    builder
         .plugin(tauri_plugin_dialog::init())
         .manage(AppState::default())
         .invoke_handler(tauri::generate_handler![
@@ -233,11 +289,13 @@ pub fn run() {
             let handle = app.handle();
             set_recent(handle, load_recent(handle));
             handle.on_menu_event(|app, event| on_menu(app, event.id().as_ref()));
-            let paths = paths_from_args();
-            if paths.is_empty() {
+            // Windows and Linux pass launched files as arguments; macOS uses RunEvent::Opened.
+            let cwd = std::env::current_dir().unwrap_or_default();
+            let files = paths::from_args(std::env::args_os().skip(1), &cwd);
+            if files.is_empty() {
                 new_window(handle, None)?;
             }
-            for p in paths {
+            for p in files {
                 new_window(handle, Some(p))?;
             }
             Ok(())
@@ -248,12 +306,16 @@ pub fn run() {
                 state.paths.lock().unwrap().remove(window.label());
                 state.ready.lock().unwrap().remove(window.label());
                 state.pending.lock().unwrap().remove(window.label());
+                if state.quitting.load(Ordering::SeqCst) {
+                    close_next_for_quit(window.app_handle(), Some(window.label()));
+                }
             }
         })
         .build(tauri::generate_context!())
         .expect("error while building Marq")
         .run(|app, event| match event {
             // macOS convention: the app stays running with no windows open.
+            // Windows and Linux: closing the last window quits.
             RunEvent::ExitRequested { api, code: None, .. }
                 if cfg!(target_os = "macos")
                     && !app.state::<AppState>().quitting.load(Ordering::SeqCst) =>
@@ -266,11 +328,7 @@ pub fn run() {
             }
             #[cfg(any(target_os = "macos", target_os = "ios"))]
             RunEvent::Opened { urls } => {
-                for url in urls {
-                    if let Ok(path) = url.to_file_path() {
-                        route_open(app, path);
-                    }
-                }
+                open_paths(app, urls.into_iter().filter_map(|u| u.to_file_path().ok()).collect());
             }
             _ => {}
         });

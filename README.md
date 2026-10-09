@@ -39,6 +39,35 @@ Web e2e tests live in `test/web` (projects `web-chromium`, `web-webkit`).
 
 Browser harness (real frontend against Tauri's IPC mocks, in-memory files):
 `npm run dev`, then open `http://localhost:1420/test/harness/?file=/corpus/kitchen-sink.md`.
+Add `&platform=windows` to emulate the Windows webview (asset URLs, `C:\` save paths).
+
+## Windows
+
+Installers: NSIS `-setup.exe` (per-user, no admin prompt) and MSI (per-machine,
+for managed deployment). Both register `.md`/`.markdown`/`.mdown`/`.mkd`. WebView2
+is preinstalled on Windows 11 and current Windows 10; on machines without it the
+installer silently downloads the bootstrapper.
+
+On Windows (needs [Rust, VS Build Tools, WebView2](https://v2.tauri.app/start/prerequisites/)):
+
+```powershell
+npm ci
+npm test; npm run test:e2e; cd src-tauri; cargo test; cd ..
+$env:CI="true"; npx tauri build --bundles nsis,msi   # src-tauri/target/release/bundle/{nsis,msi}
+```
+
+Cross-build the NSIS installer from macOS (experimental in Tauri; MSI needs Windows):
+
+```sh
+rustup target add x86_64-pc-windows-msvc
+cargo install --locked cargo-xwin
+brew install nsis llvm lld
+PATH="$(brew --prefix llvm)/bin:$(brew --prefix lld)/bin:$PATH" CI=true \
+  npx tauri build --runner cargo-xwin --target x86_64-pc-windows-msvc --bundles nsis
+# → src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/Marq_<version>_x64-setup.exe
+```
+
+The cross-built installer is unsigned; SmartScreen will warn until it is code-signed.
 
 ## Architecture
 
