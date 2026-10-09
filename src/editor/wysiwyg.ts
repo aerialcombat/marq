@@ -23,6 +23,7 @@ import { syntaxHighlighting } from '@codemirror/language'
 import { Crepe } from '@milkdown/crepe'
 import { classHighlighter } from '@lezer/highlight'
 import { createMarkdownEditor } from '../core/markdownEditor'
+import { addCalloutMenu, calloutEditing } from './callout'
 import { codeLanguageIds } from './codeLanguage'
 import { type ImageResolver, imageView } from './imageView'
 import { syntaxReveal } from './syntaxReveal'
@@ -80,10 +81,11 @@ export async function createWysiwygEditor(opts: WysiwygOptions): Promise<Documen
   const editor = await createMarkdownEditor({
     root: opts.root,
     markdown: opts.markdown,
-    plugins: [syntaxReveal, imageView(opts.resolveImage), codeLanguageIds, changeNotifier],
+    plugins: [syntaxReveal, imageView(opts.resolveImage), codeLanguageIds, calloutEditing, changeNotifier],
     attributes: { class: 'markdown-body', spellcheck: 'true' },
     featureConfigs: {
       [Crepe.Feature.Placeholder]: { text: 'Type / for commands', mode: 'block' },
+      [Crepe.Feature.BlockEdit]: { buildMenu: addCalloutMenu },
       // Token-driven highlighting (see document.css) instead of Crepe's One Dark.
       [Crepe.Feature.CodeMirror]: { theme: syntaxHighlighting(classHighlighter) },
     },
