@@ -75,8 +75,6 @@ export function download(name: string, contents: string): void {
 export function createWebHost(ui: WebHostUi): WebHost {
   const docs = new Map<string, WebDocument>()
   let counter = 0
-  /** The document being opened or shown, for resolving root-relative images. */
-  let current: string | null = null
 
   const register = (doc: WebDocument, url?: string): string => {
     const key = url ?? `local-${++counter}/${doc.name}`
@@ -120,7 +118,6 @@ export function createWebHost(ui: WebHostUi): WebHost {
     async readFile(path) {
       const doc = docs.get(path)
       if (!doc) throw new Error(`Could not read ${path}`)
-      current = path
       return doc.text
     },
     async writeFile(path, contents) {
@@ -135,9 +132,8 @@ export function createWebHost(ui: WebHostUi): WebHost {
       else download(doc.name, contents)
       doc.text = contents
     },
-    async setDocumentPath(path) {
-      current = path
-    },
+    // The web has no Open Recent to update.
+    async setDocumentPath() {},
     async openInNewWindow(path) {
       if (path && isWebUrl(path)) window.open(`?url=${encodeURIComponent(path)}`, '_blank', 'noopener')
     },
@@ -162,11 +158,9 @@ export function createWebHost(ui: WebHostUi): WebHost {
     onMenu: () => {},
     onOpenPath: () => {},
     fileUrl(path) {
-      if (isWebUrl(path)) return path
-      // Root-relative image in a document fetched from the web.
-      if (path.startsWith('/') && current && isWebUrl(current)) return new URL(path, current).href
-      // A local file's neighbours are not readable from a web page.
-      return ''
+      // Images in web documents resolve to URLs (see resolveSource); a local
+      // file's neighbours are not readable from a web page.
+      return isWebUrl(path) ? path : ''
     },
   }
 }

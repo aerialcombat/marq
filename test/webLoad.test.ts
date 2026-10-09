@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { dirName, resolveAgainst } from '../src/app/paths'
+import { resolveSource } from '../src/app/paths'
 import { LoadError, fetchMarkdown, isMarkdownFile, nameFromUrl, toRawUrl } from '../src/web/load'
 
 describe('toRawUrl', () => {
@@ -57,12 +57,8 @@ test('nameFromUrl', () => {
 
 test('relative images of a fetched document resolve to absolute URLs', () => {
   const doc = 'https://raw.githubusercontent.com/o/r/main/docs/a.md'
-  expect(resolveAgainst(dirName(doc), 'img/x.png')).toEqual({
-    kind: 'file',
-    path: 'https://raw.githubusercontent.com/o/r/main/docs/img/x.png',
-  })
-  expect(resolveAgainst(dirName(doc), '../y.png')).toEqual({
-    kind: 'file',
-    path: 'https://raw.githubusercontent.com/o/r/main/y.png',
-  })
+  expect(resolveSource(doc, 'img/x.png')).toEqual({ kind: 'url', url: 'https://raw.githubusercontent.com/o/r/main/docs/img/x.png' })
+  expect(resolveSource(doc, '../y.png')).toEqual({ kind: 'url', url: 'https://raw.githubusercontent.com/o/r/main/y.png' })
+  expect(resolveSource(doc, '/root.png')).toEqual({ kind: 'url', url: 'https://raw.githubusercontent.com/root.png' })
+  expect(resolveSource(doc, 'https://cdn.example/z.png')).toEqual({ kind: 'url', url: 'https://cdn.example/z.png' })
 })

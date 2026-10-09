@@ -6,7 +6,7 @@ import { createSourceEditor } from '../editor/source'
 import type { DocumentEditor, EditorMode } from '../editor/types'
 import { createWysiwygEditor } from '../editor/wysiwyg'
 import type { Host } from '../platform/host'
-import { baseName, dirName, resolveAgainst } from './paths'
+import { baseName, resolveSource } from './paths'
 
 export class DocumentSession {
   private path: string | null = null
@@ -138,7 +138,7 @@ export class DocumentSession {
   }
 
   private resolveImage(src: string): string {
-    const resolved = resolveAgainst(this.path ? dirName(this.path) : null, src)
+    const resolved = resolveSource(this.path, src)
     return resolved.kind === 'file' ? this.host.fileUrl(resolved.path) : resolved.url
   }
 

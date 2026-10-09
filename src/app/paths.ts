@@ -73,3 +73,20 @@ export function resolveAgainst(dir: string | null, src: string): ResolvedSource 
   const prefix = dirRoot === '' || /[\\/]$/.test(dirRoot) ? dirRoot : dirRoot + sep
   return { kind: 'file', path: prefix + parts.join(sep) }
 }
+
+const webUrl = /^https?:\/\//i
+
+/**
+ * Resolve an image/link target in the document at `docPath`: a local path,
+ * or — for a document fetched from the web — a URL, resolved by URL rules.
+ */
+export function resolveSource(docPath: string | null, src: string): ResolvedSource {
+  if (docPath !== null && webUrl.test(docPath) && !scheme.test(src)) {
+    try {
+      return { kind: 'url', url: new URL(src, docPath).href }
+    } catch {
+      return { kind: 'url', url: src }
+    }
+  }
+  return resolveAgainst(docPath === null ? null : dirName(docPath), src)
+}
