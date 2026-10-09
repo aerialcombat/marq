@@ -38,6 +38,12 @@ export function createSourceEditor(opts: SourceOptions): DocumentEditor {
       saved = text
     },
     runCommand: (id) => commands[id]?.() ?? false,
+    insertImages(srcs, at) {
+      const pos = (at && view.posAtCoords(at)) ?? view.state.selection.main.head
+      const text = srcs.map((src) => `![](${src})`).join('\n')
+      view.dispatch({ changes: { from: pos, insert: text }, selection: { anchor: pos + text.length } })
+    },
+    refreshImages: () => {},
     focus: () => view.focus(),
     destroy: () => view.destroy(),
   }

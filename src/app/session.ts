@@ -1,6 +1,7 @@
 // One window = one document session: which file, its byte conventions, the
 // mounted editor surface, and save/dirty state.
 
+import { assetName, isImage } from '../core/assets'
 import { type TextFile, decodeTextFile, encodeTextFile } from '../core/textFile'
 import { createSourceEditor } from '../editor/source'
 import type { DocumentEditor, EditorMode } from '../editor/types'
@@ -72,10 +73,53 @@ export class DocumentSession {
     const ok = await this.writeTo(target)
     if (ok) {
       // Re-resolve relative images against the new folder.
-      await this.mount(this.currentBody())
+      this.editor?.refreshImages()
       await this.host.setDocumentPath(target)
     }
     return ok
+  }
+
+  /** Save a pasted/dropped image into `assets/` next to the document; returns
+   *  its relative src, or null if it was not saved (cancelled or failed). */
+  async storeImage(file: File): Promise<string | null> {
+    const { writeAsset } = this.host
+    if (!writeAsset || !isImage(file)) return null
+    const docPath = await this.pathForAssets()
+    if (!docPath) return null
+    try {
+      return await writeAsset(docPath, assetName(file, new Date()), new Uint8Array(await file.arrayBuffer()))
+    } catch (e) {
+      await this.host.showError(String(e))
+      return null
+    }
+  }
+
+  /** Image files dropped from the file manager: copy into `assets/` and insert at the drop point. */
+  async dropFiles(paths: readonly string[], at: { x: number; y: number }): Promise<void> {
+    const { copyAsset } = this.host
+    const images = paths.filter((p) => isImage({ name: baseName(p) }))
+    if (!copyAsset || !images.length) return
+    const docPath = await this.pathForAssets()
+    if (!docPath) return
+    const srcs: string[] = []
+    for (const source of images) {
+      try {
+        srcs.push(await copyAsset(docPath, assetName({ name: baseName(source) }, new Date()), source))
+      } catch (e) {
+        await this.host.showError(String(e))
+      }
+    }
+    this.editor?.insertImages(srcs, at)
+  }
+
+  /** Images live next to the document, so an untitled one must be saved first. */
+  private async pathForAssets(): Promise<string | null> {
+    if (this.path) return this.path
+    const go = await this.host.confirm?.(
+      'Save this document first? Images are stored in an “assets” folder next to it.',
+      'Save…'
+    )
+    return go && (await this.saveAs()) ? this.path : null
   }
 
   async toggleSourceMode(): Promise<void> {
@@ -131,6 +175,7 @@ export class DocumentSession {
             markdown: body,
             onChange,
             resolveImage: (src) => this.resolveImage(src),
+            storeImage: this.host.writeAsset ? (file) => this.storeImage(file) : undefined,
           })
         : createSourceEditor({ root: surface, markdown: body, onChange })
     this.updateTitle()

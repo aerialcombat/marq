@@ -23,8 +23,11 @@ import { syntaxHighlighting } from '@codemirror/language'
 import { Crepe } from '@milkdown/crepe'
 import { classHighlighter } from '@lezer/highlight'
 import { createMarkdownEditor } from '../core/markdownEditor'
+import { addCalloutMenu, calloutEditing } from './callout'
 import { codeLanguageIds } from './codeLanguage'
-import { type ImageResolver, imageView } from './imageView'
+import { addDiagramMenu, mermaidTheme, renderMermaidPreview } from './mermaid'
+import { type ImageStore, imageUpload } from './imageUpload'
+import { type ImageRefreshers, type ImageResolver, imageView } from './imageView'
 import { syntaxReveal } from './syntaxReveal'
 import type { DocumentEditor, EditorCallbacks } from './types'
 
@@ -62,6 +65,8 @@ export interface WysiwygOptions extends EditorCallbacks {
   root: HTMLElement
   markdown: string
   resolveImage: ImageResolver
+  /** Saves pasted/dropped image files; absent when images cannot be stored. */
+  storeImage?: ImageStore
 }
 
 export async function createWysiwygEditor(opts: WysiwygOptions): Promise<DocumentEditor> {
@@ -77,15 +82,34 @@ export async function createWysiwygEditor(opts: WysiwygOptions): Promise<Documen
       })
   )
 
+  const liveImages: ImageRefreshers = new Set()
   const editor = await createMarkdownEditor({
     root: opts.root,
     markdown: opts.markdown,
-    plugins: [syntaxReveal, imageView(opts.resolveImage), codeLanguageIds, changeNotifier],
+    plugins: [
+      syntaxReveal,
+      imageView(opts.resolveImage, liveImages),
+      ...(opts.storeImage ? [imageUpload(opts.storeImage)] : []),
+      codeLanguageIds,
+      calloutEditing,
+      mermaidTheme,
+      changeNotifier,
+    ],
     attributes: { class: 'markdown-body', spellcheck: 'true' },
     featureConfigs: {
       [Crepe.Feature.Placeholder]: { text: 'Type / for commands', mode: 'block' },
+      [Crepe.Feature.BlockEdit]: {
+        buildMenu: (builder) => {
+          addDiagramMenu(builder)
+          addCalloutMenu(builder)
+        },
+      },
       // Token-driven highlighting (see document.css) instead of Crepe's One Dark.
-      [Crepe.Feature.CodeMirror]: { theme: syntaxHighlighting(classHighlighter) },
+      [Crepe.Feature.CodeMirror]: {
+        theme: syntaxHighlighting(classHighlighter),
+        renderPreview: renderMermaidPreview,
+        previewLoading: 'Rendering diagram…',
+      },
     },
   })
 
@@ -116,6 +140,16 @@ export async function createWysiwygEditor(opts: WysiwygOptions): Promise<Documen
       editor.view.focus()
       return done
     },
+    insertImages(srcs, at) {
+      const { view } = editor
+      const image = view.state.schema.nodes.image
+      if (!image || !srcs.length) return
+      const pos = (at && view.posAtCoords({ left: at.x, top: at.y })?.pos) ?? view.state.selection.from
+      const nodes = srcs.map((src) => image.create({ src, alt: '', title: '' }))
+      view.dispatch(view.state.tr.replaceWith(pos, pos, nodes).scrollIntoView())
+      view.focus()
+    },
+    refreshImages: () => liveImages.forEach((render) => render()),
     focus: () => editor.view.focus(),
     destroy: () => void editor.destroy(),
   }

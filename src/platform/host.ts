@@ -27,6 +27,19 @@ export interface Host {
   onOpenPath(handler: (path: string) => void): void
   /** URL the webview can load for a local file path. */
   fileUrl(path: string): string
+
+  // Image assets. Optional: hosts that cannot write files (a read-only viewer)
+  // leave them out, and pasting or dropping images is then unavailable.
+
+  /** Save image bytes as `assets/<name>` next to the document (a `-2`… suffix
+   *  is added if taken). Returns the path written, relative to the document. */
+  writeAsset?(docPath: string, name: string, bytes: Uint8Array): Promise<string>
+  /** Copy a local file into the document's `assets/` folder; see `writeAsset`. */
+  copyAsset?(docPath: string, name: string, source: string): Promise<string>
+  /** OK/Cancel question; resolves true for OK. */
+  confirm?(text: string, okLabel: string): Promise<boolean>
+  /** Files dropped on the window from the file manager, at a point in CSS pixels. */
+  onFileDrop?(handler: (paths: string[], point: { x: number; y: number }) => void): void
 }
 
 export const tauriHost: Host = {
@@ -65,4 +78,21 @@ export const tauriHost: Host = {
     void listen<string>('open-path', (e) => handler(e.payload))
   },
   fileUrl: (path) => convertFileSrc(path),
+  writeAsset: (docPath, name, bytes) =>
+    invoke<string>('write_asset', bytes, {
+      headers: { 'marq-doc': encodeURIComponent(docPath), 'marq-name': encodeURIComponent(name) },
+    }),
+  copyAsset: (docPath, name, source) => invoke<string>('copy_asset', { docPath, name, source }),
+  async confirm(text, okLabel) {
+    const labels = { ok: okLabel, cancel: 'Cancel' }
+    const choice = await message(text, { title: 'Marq', kind: 'info', buttons: labels })
+    return choice === okLabel || choice === 'Ok'
+  },
+  onFileDrop(handler) {
+    void getCurrentWebview().onDragDropEvent((e) => {
+      if (e.payload.type !== 'drop') return
+      const { x, y } = e.payload.position.toLogical(window.devicePixelRatio)
+      handler(e.payload.paths, { x, y })
+    })
+  },
 }

@@ -55,6 +55,7 @@ async function boot() {
   })
   host.onOpenPath((path) => void openPath(path))
   host.onCloseRequested(() => session.confirmClose())
+  host.onFileDrop?.((paths, at) => void session.dropFiles(paths, at))
 
   const initial = await host.windowReady()
   if (initial) await session.open(initial)

@@ -255,3 +255,92 @@
 .tok-meta, .tok-processingInstruction { color: var(--syntax-meta); }
 .tok-heading { font-weight: 600; }
 .tok-link, .tok-url { color: var(--color-accent); }
+
+/* Callouts (GitHub alerts): tinted box, accent bar, icon + type picker. */
+.milkdown .markdown-body .callout {
+  --callout-accent: var(--color-callout-note);
+  --callout-bg: var(--color-callout-note-bg);
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-left: var(--quote-bar) solid var(--callout-accent);
+  border-radius: var(--radius);
+  background: var(--callout-bg);
+}
+.milkdown .markdown-body .callout-tip {
+  --callout-accent: var(--color-callout-tip);
+  --callout-bg: var(--color-callout-tip-bg);
+}
+.milkdown .markdown-body .callout-important {
+  --callout-accent: var(--color-callout-important);
+  --callout-bg: var(--color-callout-important-bg);
+}
+.milkdown .markdown-body .callout-warning {
+  --callout-accent: var(--color-callout-warning);
+  --callout-bg: var(--color-callout-warning-bg);
+}
+.milkdown .markdown-body .callout-caution {
+  --callout-accent: var(--color-callout-caution);
+  --callout-bg: var(--color-callout-caution-bg);
+}
+.milkdown .markdown-body .callout-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-1);
+  color: var(--callout-accent);
+  font-weight: 600;
+  line-height: var(--line-height-tight);
+  user-select: none;
+}
+.milkdown .markdown-body .callout-icon {
+  display: inline-flex;
+}
+.milkdown .markdown-body .callout-type {
+  appearance: none;
+  field-sizing: content;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  padding: var(--space-1);
+  margin: calc(-1 * var(--space-1));
+  border-radius: var(--radius-small);
+  cursor: pointer;
+}
+.milkdown .markdown-body .callout-type:hover {
+  background: var(--color-hover);
+}
+.milkdown .markdown-body .callout-type:focus-visible {
+  outline: var(--rule-width) solid var(--callout-accent);
+}
+.milkdown .markdown-body .callout-type option {
+  color: var(--color-text);
+  background: var(--color-surface-raised);
+}
+.milkdown .markdown-body .callout-title {
+  color: var(--color-heading);
+}
+.milkdown .markdown-body .callout-body > :last-child {
+  margin-bottom: 0;
+}
+
+/* Placeholder while a pasted or dropped image is being saved. */
+.milkdown .markdown-body .image-saving {
+  color: var(--color-text-muted);
+  font-size: var(--text-size-small);
+  font-style: italic;
+}
+
+/* Mermaid diagrams render in the code block's preview panel. */
+.milkdown .milkdown-code-block .preview svg[id^='marq-mermaid-'] {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+}
+.milkdown .milkdown-code-block .mermaid-error {
+  color: var(--color-callout-caution);
+  font-family: var(--font-mono);
+  font-size: var(--text-size-small);
+  white-space: pre-wrap;
+}

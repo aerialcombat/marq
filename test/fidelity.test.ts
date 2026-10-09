@@ -258,3 +258,105 @@ describe('text file conventions', () => {
     expect(encodeTextFile(file)).toBe(raw)
   })
 })
+
+describe('callouts (GitHub alerts)', () => {
+  const doc =
+    [
+      '# Alerts',
+      '> [!NOTE]\n> Useful information   with spacing.',
+      '> [!tip]\n> - one\n> - two',
+      '> [!WARNING]  \n> Trailing spaces on the marker.',
+      '> [!info]- Obsidian *title*\n> Folded.',
+      '> [!CAUTION]',
+      '> \\[!NOTE]\n> Escaped: a plain quote.',
+      '> [!NOTE] inline text makes it a titled callout',
+      '- > [!IMPORTANT]\n  > Nested in a list.',
+    ].join('\n\n') + '\n'
+
+  const callouts = (editor: MarkdownEditor) => {
+    const out: string[] = []
+    editor.view.state.doc.descendants((n) => void (n.type.name === 'callout' && out.push(n.attrs.type)))
+    return out
+  }
+
+  test('parse as callouts; untouched round-trip is byte-identical', async () => {
+    const editor = await load(doc)
+    expect(callouts(editor)).toEqual(['NOTE', 'tip', 'WARNING', 'info', 'CAUTION', 'NOTE', 'IMPORTANT'])
+    expect(serializePreserving(editor.codec, editor.view.state.doc, createBaseline(editor.codec, doc))).toBe(doc)
+  })
+
+  test('editing inside a callout keeps the marker and every other byte', async () => {
+    const editor = await load(doc)
+    appendToBlock(editor, 'Useful information', ' [x]')
+    expect(editor.getMarkdown()).toBe(doc.replace('with spacing.', 'with spacing. \\[x]'))
+    appendToBlock(editor, 'Folded', '!')
+    expect(editor.getMarkdown()).toContain('> [!info]- Obsidian *title*\n> Folded.!\n')
+  })
+
+  test('a regenerated callout reparses to the same document', async () => {
+    const editor = await load(doc)
+    const { codec } = editor
+    const out = codec.serialize(editor.view.state.doc)
+    expect(codec.serialize(codec.parse(out))).toBe(out)
+    expect(out).toContain('> [!WARNING]\n> Trailing spaces on the marker.')
+    expect(out).toContain('> \\[!NOTE]\n> Escaped: a plain quote.')
+  })
+
+  test('a new callout serializes to GitHub syntax, never `\\[!`', async () => {
+    const editor = await load('Text.\n')
+    const { state } = editor.view
+    const { callout, paragraph, hr, bullet_list: list, list_item: item } = state.schema.nodes
+    const para = (t: string) => paragraph!.create(null, state.schema.text(t))
+    const nodes = [
+      callout!.create({ type: 'NOTE' }, para('[Brackets] and > quotes')),
+      callout!.create({ type: 'WARNING' }, [para('Two'), para('paragraphs')]),
+      callout!.create({ type: 'TIP' }, list!.create(null, item!.create(null, para('item')))),
+      callout!.create({ type: 'CAUTION' }, hr!.create()),
+      callout!.createAndFill({ type: 'IMPORTANT' })!,
+    ]
+    editor.view.dispatch(state.tr.insert(state.doc.content.size, nodes))
+    const out = editor.getMarkdown()
+    expect(out).toBe(
+      'Text.\n\n' +
+        '> [!NOTE]\n> \\[Brackets] and > quotes\n\n' +
+        '> [!WARNING]\n> Two\n>\n> paragraphs\n\n' +
+        '> [!TIP]\n> - item\n\n' +
+        '> [!CAUTION]\n>\n> ---\n\n' +
+        '> [!IMPORTANT]\n'
+    )
+    expect(callouts(await load(out))).toEqual(['NOTE', 'WARNING', 'TIP', 'CAUTION', 'IMPORTANT'])
+  })
+})
+
+describe('mermaid blocks', () => {
+  const source = 'Intro.\n\n~~~mermaid\nflowchart LR\n  A -->  B\n~~~\n\nEnd.\n'
+
+  test('untouched round-trip and edits elsewhere keep the block byte-identical', async () => {
+    const editor = await load(source)
+    expect(serializePreserving(editor.codec, editor.view.state.doc, createBaseline(editor.codec, source))).toBe(source)
+    appendToBlock(editor, 'End', '!')
+    expect(editor.getMarkdown()).toBe(source.replace('End.', 'End.!'))
+  })
+
+  test('editing the diagram source regenerates only that block, still a mermaid fence', async () => {
+    const editor = await load(source)
+    appendToBlock(editor, 'flowchart', '\n  B --> C')
+    const out = editor.getMarkdown()
+    expect(out.startsWith('Intro.\n\n')).toBe(true)
+    expect(out.endsWith('\n\nEnd.\n')).toBe(true)
+    expect(out).toMatch(/(~~~|```)mermaid\nflowchart LR\n {2}A --> {2}B\n {2}B --> C\n(~~~|```)/)
+  })
+})
+
+describe('inserted images', () => {
+  test('a pasted image saves as a relative link; the rest is untouched', async () => {
+    const source = 'Keep   *this*.\n\nShot:\n\n![old](a.png "T")\n'
+    const editor = await load(source)
+    const { state } = editor.view
+    let pos = -1
+    state.doc.descendants((n, p) => void (pos === -1 && n.textContent === 'Shot:' && n.isTextblock && (pos = p + n.nodeSize - 1)))
+    const image = state.schema.nodes.image!.create({ src: 'assets/image-20261010-153012.png', alt: '', title: '' })
+    editor.view.dispatch(state.tr.insert(pos, image))
+    expect(editor.getMarkdown()).toBe(source.replace('Shot:', 'Shot:![](assets/image-20261010-153012.png)'))
+  })
+})

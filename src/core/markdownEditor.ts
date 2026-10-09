@@ -14,6 +14,7 @@ import type { Ctx, MilkdownPlugin } from '@milkdown/kit/ctx'
 import type { Node } from '@milkdown/kit/prose/model'
 import type { EditorView } from '@milkdown/kit/prose/view'
 import type { Root } from 'mdast'
+import { callout } from './callout'
 import { remarkDollarText } from './remarkDollarText'
 import { remarkImageAttrs } from './remarkImageAttrs'
 import { type Baseline, type MarkdownCodec, createBaseline, sameContent, serializePreserving } from './fidelity'
@@ -70,7 +71,7 @@ export async function createMarkdownEditor(opts: MarkdownEditorOptions): Promise
       }))
     }
   })
-  for (const plugin of [remarkImageAttrs, remarkDollarText, ...(opts.plugins ?? [])]) editor.use(plugin)
+  for (const plugin of [remarkImageAttrs, remarkDollarText, callout, ...(opts.plugins ?? [])]) editor.use(plugin)
   await crepe.create()
 
   const codec = editor.action((ctx): MarkdownCodec => {

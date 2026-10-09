@@ -6,22 +6,29 @@ import { $view } from '@milkdown/kit/utils'
 
 export type ImageResolver = (src: string) => string
 
-export const imageView = (resolve: ImageResolver) =>
+/** Live image views, so they can re-resolve when the document moves (Save As). */
+export type ImageRefreshers = Set<() => void>
+
+export const imageView = (resolve: ImageResolver, live: ImageRefreshers) =>
   $view(imageSchema.node, () => (initial) => {
     const img = document.createElement('img')
-    const render = (attrs: Record<string, unknown>) => {
+    let attrs = initial.attrs
+    const render = () => {
       img.src = resolve(String(attrs.src ?? ''))
       img.alt = String(attrs.alt ?? '')
       if (attrs.title) img.title = String(attrs.title)
       else img.removeAttribute('title')
     }
-    render(initial.attrs)
+    render()
+    live.add(render)
     return {
       dom: img,
       update(node) {
         if (node.type !== initial.type) return false
-        render(node.attrs)
+        attrs = node.attrs
+        render()
         return true
       },
+      destroy: () => void live.delete(render),
     }
   })
