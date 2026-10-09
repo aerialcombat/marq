@@ -2,7 +2,7 @@
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Marq",
   "version": "0.1.0",
-  "identifier": "co.ooocorp.marq",
+  "identifier": "sh.marq.editor",
   "build": {
     "frontendDist": "../dist",
     "devUrl": "http://localhost:1420",
