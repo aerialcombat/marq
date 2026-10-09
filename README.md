@@ -20,6 +20,23 @@ npm run typecheck
 CI=true npm run tauri build -- --bundles app,dmg   # release .app + .dmg
 ```
 
+### Web viewer
+
+The same editor in a plain browser, as a static site (for marq.sh). Open a file
+by dropping it, picking it, pasting Markdown, or with `?url=<https link>`
+(GitHub `blob` and gist links are turned into raw URLs; the host must allow
+CORS). Chromium saves back to the opened file (File System Access API); other
+browsers download the `.md`. Files never leave the browser.
+
+```sh
+npm run dev:web          # http://localhost:1431/
+npm run build:web        # → dist-web/ (relative paths; host anywhere)
+npm run preview:web
+```
+
+Shortcuts: ⌘/Ctrl+S save, ⇧⌘/Ctrl+S save as, ⌘/Ctrl+O open, ⌘/Ctrl+/ source mode.
+Web e2e tests live in `test/web` (projects `web-chromium`, `web-webkit`).
+
 Browser harness (real frontend against Tauri's IPC mocks, in-memory files):
 `npm run dev`, then open `http://localhost:1420/test/harness/?file=/corpus/kitchen-sink.md`.
 
@@ -30,7 +47,8 @@ Browser harness (real frontend against Tauri's IPC mocks, in-memory files):
 | Fidelity core | `src/core/` | Preserving serializer (`fidelity.ts`), style detection, text-file conventions, Milkdown assembly |
 | Editor surfaces | `src/editor/` | WYSIWYG (Milkdown + syntax reveal, task toggle, image view) and source (CodeMirror), behind one `DocumentEditor` contract |
 | App | `src/app/` | Per-window document session (open/save/dirty/mode), paths, preferences |
-| Platform | `src/platform/host.ts` | The only module that talks to Tauri |
+| Platform | `src/platform/host.ts` | The only module that talks to Tauri; `webHost.ts` implements the same `Host` for browsers |
+| Web viewer | `src/web/`, `web/` | Browser entry: landing page, open (drop/picker/paste/URL), save or download |
 | Styles | `src/ui/` | Design tokens (`tokens.css`), chrome, document typography |
 | Native shell | `src-tauri/` | Windows, native menus, atomic file writes, Open Recent, file associations |
 
