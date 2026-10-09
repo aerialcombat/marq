@@ -28,11 +28,12 @@ const kitchenSink = readFileSync(new URL('../corpus/kitchen-sink.md', import.met
 test.describe('landing', () => {
   test('shows a calm empty state with drop zone and link field', async ({ page }) => {
     await gotoWeb(page)
-    await expect(page.getByRole('heading', { name: 'Open a Markdown file' })).toBeVisible()
-    await expect(page.getByTestId('drop-zone')).toContainText('Drop a Markdown file here')
-    await expect(page.getByRole('button', { name: 'Choose a file' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1, name: 'marq' })).toBeVisible()
+    await expect(page.getByTestId('drop-zone')).toContainText('drop a file anywhere')
+    await expect(page.getByRole('button', { name: 'Open a file' })).toBeVisible()
     await expect(page.getByLabel('Or open from a link')).toBeVisible()
-    await expect(page.locator('.web-brand')).toHaveText('Marq')
+    // The hero carries the name; the bar's brand returns once a document is open.
+    await expect(page.locator('.web-brand')).toBeHidden()
     await expect(page).toHaveTitle('Marq')
     // Nothing to save or switch mode on yet.
     await expect(page.locator('[data-action="save"]')).toBeHidden()
@@ -45,6 +46,13 @@ test.describe('landing', () => {
     await dropFile(page, '[data-testid="drop-zone"]', 'a.md', '# A\n')
     await expect(editor(page)).toContainText('A')
     expect(external).toEqual([])
+  })
+
+  test('"Try it with a sample" opens the welcome document', async ({ page }) => {
+    await gotoWeb(page)
+    await page.getByRole('button', { name: 'Try it with a sample' }).click()
+    await expect(editor(page).getByRole('heading', { level: 1, name: 'Welcome to Marq' })).toBeVisible()
+    await expect(page.locator('.web-brand')).toHaveText('Marq')
   })
 })
 
@@ -136,7 +144,7 @@ test.describe('open a local file', () => {
     const BOM = String.fromCharCode(0xfeff)
     const original = `${BOM}---\r\ntitle: Notes\r\n---\r\nKeep   *this*  exactly.\r\n\r\nEdit me\r\n`
     const chooser = page.waitForEvent('filechooser')
-    await page.getByRole('button', { name: 'Choose a file' }).click()
+    await page.getByRole('button', { name: 'Open a file' }).click()
     await (await chooser).setFiles({ name: 'notes.md', mimeType: 'text/markdown', buffer: Buffer.from(original) })
     await expect(editor(page)).toContainText('Edit me')
     expect(await leaveIsGuarded(page)).toBe(false)
@@ -160,7 +168,7 @@ test.describe('open a local file', () => {
     await fakeFileSystemAccess(page, [{ name: 'todo.md', text: '# Todo\n\n- [ ] milk\n' }])
     await gotoWeb(page)
     await expect(page.locator('[data-action="save"]')).toHaveAttribute('aria-label', 'Save')
-    await page.getByRole('button', { name: 'Choose a file' }).click()
+    await page.getByRole('button', { name: 'Open a file' }).click()
     await expect(editor(page).locator('h1')).toContainText('Todo')
     await typeAtEnd(page, 'milk', ' and eggs')
     await expect(docTitle(page)).toHaveText('• todo.md')

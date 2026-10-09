@@ -14,6 +14,8 @@
   --text-size-small: 0.875em;
   --line-height: 1.7;
   --line-height-tight: 1.25;
+  --text-display: clamp(56px, 11vw, 104px);
+  --tracking-wide: 0.18em;
   --heading-1: 2em;
   --heading-2: 1.55em;
   --heading-3: 1.3em;

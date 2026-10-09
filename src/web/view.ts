@@ -11,6 +11,7 @@ export interface ViewActions {
   cycleTheme(): void
   openUrl(url: string): void
   newDocument(): void
+  trySample(): void
 }
 
 export type LandingState =
@@ -86,15 +87,11 @@ export function createView(root: HTMLElement, actions: ViewActions): WebView {
     h('nav', { class: 'web-tools', 'aria-label': 'Document' }, openTool.button, saveTool.button, sourceTool.button, themeTool.button)
   )
 
-  // Landing
-  const chooseButton = h('button', { type: 'button', class: 'web-button web-button-primary' }, 'Choose a file')
-  chooseButton.addEventListener('click', actions.open)
-  const dropZone = h(
-    'div',
-    { class: 'web-drop', 'data-testid': 'drop-zone' },
-    h('p', { class: 'web-drop-text' }, 'Drop a Markdown file here'),
-    chooseButton
-  )
+  // Landing: a quiet hero, one row of ways in, and the product itself.
+  const openButton = h('button', { type: 'button', class: 'web-button web-button-primary' }, icon('open'), 'Open a file')
+  openButton.addEventListener('click', actions.open)
+  const newButton = h('button', { type: 'button', class: 'web-button' }, 'New document')
+  newButton.addEventListener('click', actions.newDocument)
 
   const urlInput = h('input', {
     id: 'web-url',
@@ -104,14 +101,15 @@ export function createView(root: HTMLElement, actions: ViewActions): WebView {
     inputmode: 'url',
     autocomplete: 'url',
     spellcheck: 'false',
-    placeholder: 'https://github.com/owner/repo/blob/main/README.md',
+    placeholder: 'or paste a link to a .md file',
     required: true,
   })
   const urlForm = h(
     'form',
     { class: 'web-url' },
-    h('label', { class: 'web-label', for: 'web-url' }, 'Or open from a link'),
-    h('div', { class: 'web-url-row' }, urlInput, h('button', { type: 'submit', class: 'web-button' }, 'Open'))
+    h('label', { class: 'web-visually-hidden', for: 'web-url' }, 'Or open from a link'),
+    urlInput,
+    h('button', { type: 'submit', class: 'web-url-go', 'aria-label': 'Open' }, icon('arrow'))
   )
   urlForm.addEventListener('submit', (e) => {
     e.preventDefault()
@@ -122,22 +120,29 @@ export function createView(root: HTMLElement, actions: ViewActions): WebView {
   const retryButton = h('button', { type: 'button', class: 'web-button' }, 'Try again')
   const status = h('div', { class: 'web-status', hidden: true }, statusText, retryButton)
 
-  const blankButton = h('button', { type: 'button', class: 'web-link' }, 'start a blank document')
-  blankButton.addEventListener('click', actions.newDocument)
+  const sampleButton = h('button', { type: 'button', class: 'web-link' }, 'Try it with a sample →')
+  sampleButton.addEventListener('click', actions.trySample)
+
+  // The picture is decorative; clicking it does what its caption button does.
+  const preview = samplePreview()
+  preview.addEventListener('click', actions.trySample)
 
   const landing = h(
     'section',
-    { class: 'web-landing', 'aria-labelledby': 'web-landing-title' },
+    { class: 'web-landing', 'aria-labelledby': 'web-landing-title', 'data-testid': 'drop-zone' },
     h(
       'div',
-      { class: 'web-landing-inner' },
-      h('h1', { id: 'web-landing-title', class: 'web-landing-title' }, 'Open a Markdown file'),
-      h('p', { class: 'web-muted' }, 'Read and edit it right here. Your files never leave this browser.'),
-      status,
-      dropZone,
+      { class: 'web-hero' },
+      h('h1', { id: 'web-landing-title', class: 'web-wordmark' }, 'marq'),
+      h('p', { class: 'web-comment' }, '/* markdown, beautifully marked up */'),
+      h('p', { class: 'web-lede' }, 'Open any .md file to read and edit it the way it’s meant to look. Nothing leaves your browser.'),
+      h('div', { class: 'web-actions' }, openButton, newButton),
       urlForm,
-      h('p', { class: 'web-muted web-hint' }, 'You can also paste Markdown, or ', blankButton, '.')
-    )
+      status,
+      h('p', { class: 'web-hint' }, 'You can also drop a file anywhere on this page, or paste Markdown.')
+    ),
+    h('figure', { class: 'web-showcase' }, preview, h('figcaption', { class: 'web-showcase-caption' }, sampleButton)),
+    h('footer', { class: 'web-footer' }, h('p', { class: 'web-comment' }, '/* your files never leave this browser */'))
   )
 
   const editorRoot = h('main', { id: 'editor', class: 'editor-root web-editor', hidden: true })
@@ -183,18 +188,19 @@ export function createView(root: HTMLElement, actions: ViewActions): WebView {
       root.dataset.view = 'landing'
       landing.hidden = false
       editorRoot.hidden = true
-      saveTool.button.hidden = sourceTool.button.hidden = true
+      // The hero has its own Open; the bar keeps only the theme.
+      openTool.button.hidden = saveTool.button.hidden = sourceTool.button.hidden = true
       title.textContent = ''
       if (state.kind === 'empty') showStatus(null)
       else if (state.kind === 'loading') showStatus(`Loading ${state.what}…`)
       else showStatus(state.message, true, state.retry)
-      dropZone.setAttribute('aria-busy', String(state.kind === 'loading'))
+      landing.setAttribute('aria-busy', String(state.kind === 'loading'))
     },
     showDocument() {
       root.dataset.view = 'document'
       landing.hidden = true
       editorRoot.hidden = false
-      saveTool.button.hidden = sourceTool.button.hidden = false
+      openTool.button.hidden = saveTool.button.hidden = sourceTool.button.hidden = false
     },
     setTitle(text) {
       title.textContent = text
@@ -230,4 +236,33 @@ export function createView(root: HTMLElement, actions: ViewActions): WebView {
       })
     },
   }
+}
+
+/** A static picture of a Marq document in a window — what the editor looks like. */
+function samplePreview(): HTMLElement {
+  const doc = h(
+    'div',
+    { class: 'web-sample' },
+    h('h2', {}, 'Meeting notes'),
+    h('p', {}, 'Write ', h('strong', {}, 'Markdown'), ' and see it ', h('em', {}, 'rendered'), ' as you type. Type ', h('code', {}, '/'), ' for blocks.'),
+    h(
+      'div',
+      { class: 'web-sample-callout' },
+      h('p', { class: 'web-sample-callout-title' }, 'Tip'),
+      h('p', {}, 'Saved as plain Markdown. Lines you didn’t touch stay exactly as they were.')
+    ),
+    h(
+      'ul',
+      { class: 'web-sample-tasks' },
+      h('li', { class: 'is-done' }, 'Draft the outline'),
+      h('li', {}, 'Share with the team')
+    ),
+    h('pre', {}, h('code', {}, h('span', { class: 'tok-keyword' }, 'const'), ' notes = ', h('span', { class: 'tok-string' }, "'plain text'")))
+  )
+  return h(
+    'div',
+    { class: 'web-window', 'aria-hidden': 'true' },
+    h('div', { class: 'web-window-bar' }, h('span', { class: 'web-window-dots' }), h('span', { class: 'web-window-title' }, 'notes.md')),
+    doc
+  )
 }

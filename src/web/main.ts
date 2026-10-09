@@ -1,6 +1,7 @@
 // Marq in a browser: the same document session and editor as the desktop
 // app, with a web Host, a landing page and browser-native open/save.
 
+import { SAMPLE } from './sample'
 import '@milkdown/crepe/theme/common/style.css'
 import '../ui/tokens.css'
 import '../ui/app.css'
@@ -26,6 +27,7 @@ const view = createView(document.getElementById('app')!, {
   cycleTheme: () => setTheme(THEMES[(THEMES.indexOf(prefs.theme) + 1) % THEMES.length]!),
   openUrl: (url) => void openUrl(url, { push: true }),
   newDocument: () => void replaceDocument((s) => s.newDocument()),
+  trySample: () => void replaceDocument((s) => s.newDocument(SAMPLE)),
 })
 
 const host = createWebHost({
