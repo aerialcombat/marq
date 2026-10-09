@@ -6,7 +6,7 @@
 //! Windows; muda strips them on macOS), so literal `&` must be written `&&`.
 
 use std::path::PathBuf;
-use tauri::menu::{Menu, MenuItemBuilder, PredefinedMenuItem, Submenu, SubmenuBuilder};
+use tauri::menu::{AboutMetadata, Menu, MenuItemBuilder, PredefinedMenuItem, Submenu, SubmenuBuilder};
 use tauri::{AppHandle, Runtime};
 
 pub const RECENT_PREFIX: &str = "recent:";
@@ -157,9 +157,18 @@ pub fn build<R: Runtime>(app: &AppHandle<R>, recent: &[PathBuf]) -> tauri::Resul
     )?;
 
     if !MAC {
+        // macOS fills the About panel from the bundle; elsewhere it needs the metadata.
+        let info = app.package_info();
+        let about = AboutMetadata {
+            name: Some(info.name.clone()),
+            version: Some(info.version.to_string()),
+            comments: Some("A fluid WYSIWYG Markdown editor".into()),
+            icon: app.default_window_icon().cloned(),
+            ..Default::default()
+        };
         menu.append(
             &SubmenuBuilder::new(app, "&Help")
-                .item(&PredefinedMenuItem::about(app, Some("&About Marq"), None)?)
+                .item(&PredefinedMenuItem::about(app, Some("&About Marq"), Some(about))?)
                 .build()?,
         )?;
     }
