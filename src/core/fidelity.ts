@@ -50,16 +50,33 @@ function nodeKey(codec: MarkdownCodec, node: Node): string {
 }
 
 function docKey(codec: MarkdownCodec, doc: Node): string | null {
-  if (doc.childCount === 0) return null
   const keys: string[] = []
-  doc.forEach((child) => keys.push(nodeKey(codec, child)))
-  return keys.join('\u0000')
+  doc.forEach((child) => {
+    const key = nodeKey(codec, child)
+    if (key !== '') keys.push(key)
+  })
+  return keys.length ? keys.join('\u0000') : null
 }
 
 function hasPosition(
   n: RootContent
 ): n is RootContent & { position: { start: { offset: number }; end: { offset: number } } } {
   return n.position?.start.offset !== undefined && n.position?.end.offset !== undefined
+}
+
+/** Documents are equal as Markdown content: ignores blocks that serialize to nothing. */
+export function sameContent(a: Node, b: Node): boolean {
+  if (a.eq(b)) return true
+  const content = (doc: Node) => {
+    const out: Node[] = []
+    doc.forEach((child) => {
+      if (!(child.type.name === 'paragraph' && child.childCount === 0)) out.push(child)
+    })
+    return out
+  }
+  const ca = content(a)
+  const cb = content(b)
+  return ca.length === cb.length && ca.every((n, i) => n.eq(cb[i]!))
 }
 
 /** Index the source text so later serialization can reuse unchanged blocks. */
@@ -77,10 +94,12 @@ export function createBaseline(codec: MarkdownCodec, source: string): Baseline {
   const segments = children.map((n): Segment => {
     const start = n.position.start.offset!
     const end = n.position.end.offset!
+    // Source the editor cannot represent (definitions, or blocks that parse to
+    // nothing, like a lone `<br/>`) is passed through verbatim, in place.
     const key =
       n.type === 'definition'
         ? null
-        : docKey(codec, codec.parse(source.slice(start, end) + context))
+        : docKey(codec, codec.parse(source.slice(start, end) + context)) || null
     return { start, end, key }
   })
 
@@ -140,8 +159,12 @@ type Item = { text: string; seg: number | null }
 
 /** Serialize `doc`, reusing the baseline's original text for unchanged blocks. */
 export function serializePreserving(codec: MarkdownCodec, doc: Node, baseline: Baseline): string {
+  // Blocks that serialize to nothing (empty paragraphs, e.g. the editor's
+  // trailing paragraph) cannot exist in Markdown; they are not content.
   const nodes: Node[] = []
-  doc.forEach((child) => nodes.push(child))
+  doc.forEach((child) => {
+    if (nodeKey(codec, child) !== '') nodes.push(child)
+  })
   const keys = nodes.map((n) => nodeKey(codec, n))
   const expected = keys.join('\u0000')
   const matches = new Map<number, number>(align(keys, baseline.segments.map((s) => s.key)))

@@ -33,6 +33,9 @@ const x = 1
 const corpus = import.meta.glob('../corpus/*.md', { query: '?raw', import: 'default', eager: true })
 for (const [path, text] of Object.entries(corpus)) files.set(`/corpus/${path.split('/').pop()}`, text as string)
 
+// A large synthetic document for performance and memory checks.
+files.set('/big.md', Array.from({ length: 60 }, () => files.get('/corpus/kitchen-sink.md')).join('\n'))
+
 const log: { cmd: string; args: unknown }[] = []
 const harness = { files, log, menu: (id: string) => emit('menu', id), dialogs: [] as unknown[], dialogAnswer: 'Cancel' as string }
 Object.assign(window, { harness })

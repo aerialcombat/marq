@@ -1,5 +1,6 @@
 // The WYSIWYG surface: Milkdown with Folio's plugins and command mapping.
 
+import type { CmdKey } from '@milkdown/kit/core'
 import type { Ctx } from '@milkdown/kit/ctx'
 import { redoCommand, undoCommand } from '@milkdown/kit/plugin/history'
 import {
@@ -18,32 +19,41 @@ import {
 import { insertTableCommand, toggleStrikethroughCommand } from '@milkdown/kit/preset/gfm'
 import { Plugin, PluginKey } from '@milkdown/kit/prose/state'
 import { $prose, callCommand } from '@milkdown/kit/utils'
+import { syntaxHighlighting } from '@codemirror/language'
+import { Crepe } from '@milkdown/crepe'
+import { classHighlighter } from '@lezer/highlight'
 import { createMarkdownEditor } from '../core/markdownEditor'
 import { type ImageResolver, imageView } from './imageView'
 import { syntaxReveal } from './syntaxReveal'
-import { taskToggle } from './taskToggle'
 import type { DocumentEditor, EditorCallbacks } from './types'
 
 type Action = (ctx: Ctx) => boolean
 
+// A command's key is only assigned once its plugin has initialized in an
+// editor, so resolve it when the command runs, not at import time.
+const run =
+  <T>(cmd: { key: CmdKey<T> }, payload?: T): Action =>
+  (ctx) =>
+    callCommand(cmd.key, payload)(ctx)
+
 const commands: Record<string, Action> = {
-  'edit.undo': callCommand(undoCommand.key),
-  'edit.redo': callCommand(redoCommand.key),
-  'mark.strong': callCommand(toggleStrongCommand.key),
-  'mark.emphasis': callCommand(toggleEmphasisCommand.key),
-  'mark.code': callCommand(toggleInlineCodeCommand.key),
-  'mark.strike': callCommand(toggleStrikethroughCommand.key),
-  'mark.link': callCommand(toggleLinkCommand.key, { href: '' }),
-  'block.paragraph': callCommand(turnIntoTextCommand.key),
-  'block.quote': callCommand(wrapInBlockquoteCommand.key),
-  'block.codeBlock': callCommand(createCodeBlockCommand.key),
-  'block.bulletList': callCommand(wrapInBulletListCommand.key),
-  'block.orderedList': callCommand(wrapInOrderedListCommand.key),
-  'block.rule': callCommand(insertHrCommand.key),
-  'block.table': callCommand(insertTableCommand.key, { row: 3, col: 3 }),
+  'edit.undo': run(undoCommand),
+  'edit.redo': run(redoCommand),
+  'mark.strong': run(toggleStrongCommand),
+  'mark.emphasis': run(toggleEmphasisCommand),
+  'mark.code': run(toggleInlineCodeCommand),
+  'mark.strike': run(toggleStrikethroughCommand),
+  'mark.link': run(toggleLinkCommand, { href: '' }),
+  'block.paragraph': run(turnIntoTextCommand),
+  'block.quote': run(wrapInBlockquoteCommand),
+  'block.codeBlock': run(createCodeBlockCommand),
+  'block.bulletList': run(wrapInBulletListCommand),
+  'block.orderedList': run(wrapInOrderedListCommand),
+  'block.rule': run(insertHrCommand),
+  'block.table': run(insertTableCommand, { row: 3, col: 3 }),
 }
 for (let level = 1; level <= 6; level++) {
-  commands[`block.heading${level}`] = callCommand(wrapInHeadingCommand.key, level)
+  commands[`block.heading${level}`] = run(wrapInHeadingCommand, level)
 }
 
 export interface WysiwygOptions extends EditorCallbacks {
@@ -68,8 +78,13 @@ export async function createWysiwygEditor(opts: WysiwygOptions): Promise<Documen
   const editor = await createMarkdownEditor({
     root: opts.root,
     markdown: opts.markdown,
-    plugins: [syntaxReveal, taskToggle, imageView(opts.resolveImage), changeNotifier],
+    plugins: [syntaxReveal, imageView(opts.resolveImage), changeNotifier],
     attributes: { class: 'markdown-body', spellcheck: 'true' },
+    featureConfigs: {
+      [Crepe.Feature.Placeholder]: { text: 'Type / for commands', mode: 'block' },
+      // Token-driven highlighting (see document.css) instead of Crepe's One Dark.
+      [Crepe.Feature.CodeMirror]: { theme: syntaxHighlighting(classHighlighter) },
+    },
   })
 
   const toggleTask = (): boolean => {

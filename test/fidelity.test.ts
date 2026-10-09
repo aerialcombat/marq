@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
+import { TextSelection } from '@milkdown/kit/prose/state'
 import { afterEach, describe, expect, test } from 'vitest'
 import { createBaseline, serializePreserving } from '../src/core/fidelity'
 import { type MarkdownEditor, createMarkdownEditor } from '../src/core/markdownEditor'
@@ -12,16 +13,23 @@ const corpus = readdirSync(corpusDir).map((f) => [f, readFileSync(join(corpusDir
 // Optional: FIDELITY_CORPUS=/path/to/markdown/dir npm test
 const extraTimeout = 120_000
 const extraDir = process.env.FIDELITY_CORPUS
-const extra = extraDir
+let extra = extraDir
   ? readdirSync(extraDir)
       .filter((f) => f.endsWith('.md'))
       .map((f) => [f, readFileSync(join(extraDir, f), 'utf8')] as const)
   : []
+// Multi-megabyte documents exhaust the test worker; large-file performance is
+// tracked separately. Report what is skipped so it is never silent.
+const LARGE = 1_000_000
+const largeFiles = extra.filter(([, text]) => text.length > LARGE).map(([f]) => f)
+if (largeFiles.length) console.warn(`FIDELITY_CORPUS: skipping files over 1 MB: ${largeFiles.join(', ')}`)
+extra = extra.filter(([, text]) => text.length <= LARGE)
 
 let open: MarkdownEditor[] = []
 afterEach(async () => {
   await Promise.all(open.map((e) => e.destroy()))
   open = []
+  document.body.replaceChildren()
 })
 
 async function load(markdown: string) {
@@ -47,15 +55,85 @@ function appendToBlock(editor: MarkdownEditor, needle: string, text: string) {
   editor.view.dispatch(state.tr.insertText(text, pos))
 }
 
-describe('unchanged documents round-trip byte-for-byte', () => {
+// The editor must show everything the file contains: count content nodes in
+// the Markdown syntax tree and in the editor document.
+function contentCounts(editor: MarkdownEditor, source: string) {
+  const inTree = { image: 0, code: 0, table: 0 }
+  const walk = (n: { type: string; children?: unknown[] }) => {
+    // Display math is an editor code block (language LaTeX).
+    const type = n.type === 'math' ? 'code' : n.type
+    if (type in inTree) inTree[type as keyof typeof inTree]++
+    n.children?.forEach((c) => walk(c as typeof n))
+  }
+  walk(editor.codec.parseMdast(source))
+  const inEditor = { image: 0, code: 0, table: 0 }
+  editor.view.state.doc.descendants((node) => {
+    const key = ({ image: 'image', code_block: 'code', table: 'table' } as const)[node.type.name as string]
+    if (key) inEditor[key]++
+  })
+  return { inTree, inEditor }
+}
+
+// One editor per document (loading is the expensive part): it must show all
+// content, round-trip byte-for-byte, and survive an edit with the rest intact.
+describe('every document', () => {
   test.each([...corpus, ...extra])('%s', async (_name, raw) => {
     const source = decodeTextFile(raw).body
     const editor = await load(source)
+    const { codec } = editor
+
+    const { inTree, inEditor } = contentCounts(editor, source)
+    expect(inEditor, 'editor shows all content').toEqual(inTree)
+
     // Bypass the not-dirty fast path to exercise block matching.
-    expect(serializePreserving(editor.codec, editor.view.state.doc, createBaseline(editor.codec, source))).toBe(
-      source
+    expect(serializePreserving(codec, editor.view.state.doc, createBaseline(codec, source))).toBe(source)
+
+    const { state } = editor.view
+    let target = -1
+    state.doc.descendants((node, pos) => {
+      if (target === -1 && node.type.name === 'paragraph' && node.textContent.length > 0) target = pos + node.nodeSize - 1
+      return target === -1
+    })
+    if (target === -1) return
+    editor.view.dispatch(state.tr.insertText(' ZQX', target))
+    const out = editor.getMarkdown()
+    expect(codec.serialize(codec.parse(out)), 'edit keeps structure').toBe(codec.serialize(editor.view.state.doc))
+    // Everything outside the edited block should survive.
+    let pre = 0
+    while (pre < out.length && out[pre] === source[pre]) pre++
+    let suf = 0
+    while (suf < out.length - pre && out[out.length - 1 - suf] === source[source.length - 1 - suf]) suf++
+    expect(source.length - pre - suf, `bytes rewritten of ${source.length}`).toBeLessThan(
+      Math.max(400, source.length * 0.2)
     )
   }, extraTimeout)
+})
+
+describe('content edge cases', () => {
+  test('dollar amounts stay text; real inline math is math', async () => {
+    const source = 'Costs $5 and $10 today.\n\nEuler: $e^{i\\pi}=-1$ and $ x $ is not math.\n'
+    const editor = await load(source)
+    const math: string[] = []
+    editor.view.state.doc.descendants((n) => void (n.type.name === 'math_inline' && math.push(n.attrs.value)))
+    expect(math).toEqual(['e^{i\\pi}=-1'])
+    appendToBlock(editor, 'Euler', '!')
+    const out = editor.getMarkdown()
+    expect(out.startsWith('Costs $5 and $10 today.\n\n')).toBe(true)
+    expect(editor.codec.serialize(editor.codec.parse(out))).toBe(editor.codec.serialize(editor.view.state.doc))
+  })
+
+  test('unrepresentable HTML blocks are kept in place', async () => {
+    const source = '<div>\n  a\n</div>\n\n<br/>\n\n# H\n\nText.\n'
+    const editor = await load(source)
+    appendToBlock(editor, 'Text', '!')
+    expect(editor.getMarkdown()).toBe(source.replace('Text.', 'Text.!'))
+  })
+
+  test('images without a title survive load, edit and save', async () => {
+    const editor = await load('Before ![alt text](a.png) after.\n\n![](b.png)\n')
+    appendToBlock(editor, 'Before', '!')
+    expect(editor.getMarkdown()).toBe('Before ![alt text](a.png) after.!\n\n![](b.png)\n')
+  })
 })
 
 describe('editing one block leaves every other byte intact', () => {
@@ -112,32 +190,6 @@ describe('editing one block leaves every other byte intact', () => {
   })
 })
 
-describe.runIf(extra.length > 0)('editing real documents', () => {
-  test.each(extra)('%s', async (_name, raw) => {
-    const source = decodeTextFile(raw).body
-    const editor = await load(source)
-    const { state } = editor.view
-    let target = -1
-    state.doc.descendants((node, pos) => {
-      if (target === -1 && node.type.name === 'paragraph' && node.textContent.length > 0) target = pos + node.nodeSize - 1
-      return target === -1
-    })
-    if (target === -1) return
-    editor.view.dispatch(state.tr.insertText(' ZQX', target))
-    const out = editor.getMarkdown()
-    const { codec } = editor
-    expect(codec.serialize(codec.parse(out))).toBe(codec.serialize(editor.view.state.doc))
-    // Everything outside the edited paragraph's block should survive: measure
-    // the common prefix + suffix with the source.
-    let pre = 0
-    while (pre < out.length && out[pre] === source[pre]) pre++
-    let suf = 0
-    while (suf < out.length - pre && out[out.length - 1 - suf] === source[source.length - 1 - suf]) suf++
-    const changed = source.length - pre - suf
-    expect(changed, `bytes rewritten of ${source.length}`).toBeLessThan(Math.max(400, source.length * 0.2))
-  }, extraTimeout)
-})
-
 describe('structure is never altered by splicing', () => {
   test('a regenerated list next to a preserved list with the same bullet does not merge', async () => {
     const source = '* one\n* two\n\n- [ ] task\n- [x] done\n'
@@ -146,12 +198,34 @@ describe('structure is never altered by splicing', () => {
     const { codec } = editor
     const out = editor.getMarkdown()
     expect(codec.serialize(codec.parse(out))).toBe(codec.serialize(editor.view.state.doc))
-    expect(editor.view.state.doc.childCount).toBe(2)
-    expect(codec.parse(out).childCount).toBe(2)
+    const lists = (doc: typeof editor.view.state.doc) => {
+      let n = 0
+      doc.forEach((c) => void (c.type.name.endsWith('list') && n++))
+      return n
+    }
+    expect(lists(editor.view.state.doc)).toBe(2)
+    expect(lists(codec.parse(out))).toBe(2)
   })
 })
 
 describe('dirty tracking', () => {
+  test('clicking into a document that ends in a list is not an edit', async () => {
+    const editor = await load('* one\n* two\n')
+    const { state } = editor.view
+    editor.view.dispatch(state.tr.setSelection(TextSelection.create(state.doc, 3)))
+    expect(editor.isDirty()).toBe(false)
+    expect(editor.getMarkdown()).toBe('* one\n* two\n')
+  })
+
+  test('empty paragraphs do not force a full rewrite', async () => {
+    const source = 'Keep   *this*   spacing.\n\nSecond.\n'
+    const editor = await load(source)
+    const { state } = editor.view
+    editor.view.dispatch(state.tr.insert(state.doc.content.size, state.schema.nodes.paragraph!.create()))
+    appendToBlock(editor, 'Second', '!')
+    expect(editor.getMarkdown()).toBe('Keep   *this*   spacing.\n\nSecond.!\n')
+  })
+
   test('edit then undo-equivalent is clean; markSaved resets', async () => {
     const editor = await load('# Hi\n\ntext\n')
     expect(editor.isDirty()).toBe(false)

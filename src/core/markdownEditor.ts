@@ -1,26 +1,22 @@
 // Milkdown editor assembly shared by the app and the fidelity tests.
 
+import { Crepe, type CrepeConfig } from '@milkdown/crepe'
 import {
-  Editor,
-  defaultValueCtx,
   editorViewCtx,
   editorViewOptionsCtx,
   parserCtx,
   remarkCtx,
   remarkStringifyOptionsCtx,
-  rootCtx,
   schemaCtx,
   serializerCtx,
 } from '@milkdown/kit/core'
 import type { Ctx, MilkdownPlugin } from '@milkdown/kit/ctx'
-import { clipboard } from '@milkdown/kit/plugin/clipboard'
-import { history } from '@milkdown/kit/plugin/history'
-import { commonmark } from '@milkdown/kit/preset/commonmark'
-import { gfm } from '@milkdown/kit/preset/gfm'
 import type { Node } from '@milkdown/kit/prose/model'
 import type { EditorView } from '@milkdown/kit/prose/view'
 import type { Root } from 'mdast'
-import { type Baseline, type MarkdownCodec, createBaseline, serializePreserving } from './fidelity'
+import { remarkDollarText } from './remarkDollarText'
+import { remarkImageAttrs } from './remarkImageAttrs'
+import { type Baseline, type MarkdownCodec, createBaseline, sameContent, serializePreserving } from './fidelity'
 import { type MarkdownStyle, detectStyle } from './style'
 
 export interface MarkdownEditorOptions {
@@ -28,6 +24,18 @@ export interface MarkdownEditorOptions {
   markdown: string
   plugins?: readonly (MilkdownPlugin | MilkdownPlugin[])[]
   attributes?: Record<string, string>
+  /** UI configuration for Crepe features (placeholder text, image URL proxy, …). */
+  featureConfigs?: CrepeConfig['featureConfigs']
+}
+
+// The Notion-style editing layer. These features define the schema, so the
+// fidelity tests run against exactly this set.
+const features: CrepeConfig['features'] = {
+  [Crepe.Feature.TopBar]: false,
+  [Crepe.Feature.AI]: false,
+  // Crepe's image block stores its resize ratio in the alt text
+  // (`![a](x.png)` → `![1.00](x.png)`), which would corrupt portable Markdown.
+  [Crepe.Feature.ImageBlock]: false,
 }
 
 export interface MarkdownEditor {
@@ -46,19 +54,24 @@ export interface MarkdownEditor {
 
 export async function createMarkdownEditor(opts: MarkdownEditorOptions): Promise<MarkdownEditor> {
   const style: MarkdownStyle = detectStyle(opts.markdown)
-  let editor = Editor.make().config((ctx) => {
-    ctx.set(rootCtx, opts.root)
-    ctx.set(defaultValueCtx, opts.markdown)
+  const crepe = new Crepe({
+    root: opts.root,
+    defaultValue: opts.markdown,
+    features,
+    featureConfigs: opts.featureConfigs,
+  })
+  const editor = crepe.editor.config((ctx) => {
     ctx.update(remarkStringifyOptionsCtx, (prev) => ({ ...prev, ...style }))
     if (opts.attributes) {
       const attributes = opts.attributes
-      ctx.update(editorViewOptionsCtx, (prev) => ({ ...prev, attributes }))
+      ctx.update(editorViewOptionsCtx, (prev) => ({
+        ...prev,
+        attributes: { ...(typeof prev.attributes === 'object' ? prev.attributes : {}), ...attributes },
+      }))
     }
   })
-  for (const plugin of [commonmark, gfm, history, clipboard, ...(opts.plugins ?? [])]) {
-    editor = editor.use(plugin)
-  }
-  await editor.create()
+  for (const plugin of [remarkImageAttrs, remarkDollarText, ...(opts.plugins ?? [])]) editor.use(plugin)
+  await crepe.create()
 
   const codec = editor.action((ctx): MarkdownCodec => {
     const parser = ctx.get(parserCtx)
@@ -92,16 +105,16 @@ export async function createMarkdownEditor(opts: MarkdownEditorOptions): Promise
     codec,
     action: (fn) => editor.action(fn),
     getMarkdown: () =>
-      view.state.doc.eq(baselineDoc)
+      sameContent(view.state.doc, baselineDoc)
         ? baselineSource
         : serializePreserving(codec, view.state.doc, getBaseline()),
-    isDirty: () => !view.state.doc.eq(baselineDoc),
+    isDirty: () => !sameContent(view.state.doc, baselineDoc),
     markSaved(markdown) {
       baselineSource = markdown
       baseline = null
       baselineDoc = view.state.doc
       scheduleBaseline()
     },
-    destroy: () => editor.destroy().then(() => undefined),
+    destroy: () => crepe.destroy().then(() => undefined),
   }
 }

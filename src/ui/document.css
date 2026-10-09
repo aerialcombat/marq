@@ -1,29 +1,6 @@
 /* Rendered-document typography for the WYSIWYG surface. */
 
-/* ProseMirror essentials */
-.ProseMirror {
-  position: relative;
-  word-wrap: break-word;
-  white-space: pre-wrap;
-  white-space: break-spaces;
-  font-variant-ligatures: none;
-  font-feature-settings: 'liga' 0;
-  outline: none;
-  caret-color: var(--color-caret);
-}
-.ProseMirror pre {
-  white-space: pre-wrap;
-}
-.ProseMirror-hideselection *::selection {
-  background: transparent;
-}
-.ProseMirror-hideselection {
-  caret-color: transparent;
-}
-.ProseMirror-selectednode {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
-}
+/* Gap cursor (not covered by Crepe's ProseMirror base styles). */
 .ProseMirror-gapcursor {
   display: none;
   pointer-events: none;
@@ -48,74 +25,78 @@
 }
 
 /* Typography */
-.markdown-body {
+.milkdown .markdown-body {
   line-height: var(--line-height);
   color: var(--color-text);
 }
-.markdown-body > :first-child {
+.milkdown .markdown-body > :first-child {
   margin-top: 0;
 }
-.markdown-body p,
-.markdown-body blockquote,
-.markdown-body ul,
-.markdown-body ol,
-.markdown-body pre,
-.markdown-body table {
+.milkdown .markdown-body p {
+  line-height: var(--line-height);
+  padding: 0;
+}
+.milkdown .markdown-body p,
+.milkdown .markdown-body blockquote,
+.milkdown .markdown-body ul,
+.milkdown .markdown-body ol,
+.milkdown .markdown-body pre,
+.milkdown .markdown-body table {
   margin: 0 0 var(--space-4);
 }
 
-.markdown-body h1,
-.markdown-body h2,
-.markdown-body h3,
-.markdown-body h4,
-.markdown-body h5,
-.markdown-body h6 {
+.milkdown .markdown-body h1,
+.milkdown .markdown-body h2,
+.milkdown .markdown-body h3,
+.milkdown .markdown-body h4,
+.milkdown .markdown-body h5,
+.milkdown .markdown-body h6 {
   position: relative;
   color: var(--color-heading);
   font-weight: 600;
   line-height: var(--line-height-tight);
   margin: var(--space-6) 0 var(--space-4);
 }
-.markdown-body h1 {
+.milkdown .markdown-body h1 {
   font-size: var(--heading-1);
   padding-bottom: var(--space-2);
   border-bottom: var(--rule-width) solid var(--color-border);
 }
-.markdown-body h2 {
+.milkdown .markdown-body h2 {
   font-size: var(--heading-2);
   padding-bottom: var(--space-1);
   border-bottom: var(--rule-width) solid var(--color-border);
 }
-.markdown-body h3 {
+.milkdown .markdown-body h3 {
   font-size: var(--heading-3);
 }
-.markdown-body h4 {
+.milkdown .markdown-body h4 {
   font-size: var(--heading-4);
 }
-.markdown-body h5 {
+.milkdown .markdown-body h5 {
   font-size: var(--heading-5);
 }
-.markdown-body h6 {
+.milkdown .markdown-body h6 {
   font-size: var(--heading-6);
   color: var(--color-text-muted);
 }
 
-.markdown-body a {
+.milkdown .markdown-body a {
   color: var(--color-accent);
   text-decoration: none;
 }
-.markdown-body a:hover {
+.milkdown .markdown-body a:hover {
   text-decoration: underline;
 }
 
-.markdown-body code {
+.milkdown .markdown-body code {
   font-family: var(--font-mono);
   font-size: var(--text-size-small);
   background: var(--color-code-bg);
   border-radius: var(--radius-small);
   padding: 0.15em 0.35em;
 }
-.markdown-body pre {
+.milkdown .markdown-body pre {
   font-family: var(--font-mono);
   font-size: var(--text-size-small);
   line-height: 1.5;
@@ -124,88 +105,70 @@
   padding: var(--space-4);
   overflow-x: auto;
 }
-.markdown-body pre code {
+.milkdown .markdown-body pre code {
   background: none;
   padding: 0;
   font-size: inherit;
 }
 
-.markdown-body blockquote {
+.milkdown .markdown-body blockquote {
   padding: 0 var(--space-4);
   color: var(--color-text-muted);
-  border-left: var(--quote-bar) solid var(--color-border);
+}
+/* Crepe draws the quote bar as ::before; recolor it, don't add a second one. */
+.milkdown .ProseMirror blockquote::before {
+  width: var(--quote-bar);
+  background: var(--color-border);
 }
 
-.markdown-body ul,
-.markdown-body ol {
-  padding-left: 2em;
+/* Crepe draws list markers itself; only nested lists indent. */
+.milkdown .markdown-body ul,
+.milkdown .markdown-body ol {
+  padding-left: 0;
 }
-.markdown-body li > p {
+.milkdown .markdown-body li ul,
+.milkdown .markdown-body li ol {
+  margin-bottom: 0;
+}
+.milkdown .markdown-body li p {
   margin: 0;
-}
-.markdown-body li[data-spread='true'] > p {
-  margin-bottom: var(--space-3);
+  padding: 0;
 }
 
-/* Task items: the checkbox is drawn in the item's gutter and toggled by click. */
-.markdown-body li[data-item-type='task'] {
-  list-style: none;
-  position: relative;
-}
-.markdown-body li[data-item-type='task']::before {
-  content: '';
-  position: absolute;
-  left: -1.6em;
-  top: 0.35em;
-  width: 1em;
-  height: 1em;
-  border: 1.5px solid var(--color-text-muted);
-  border-radius: var(--radius-small);
-  cursor: pointer;
-}
-.markdown-body li[data-item-type='task'][data-checked='true']::before {
-  background: var(--color-task-done);
-  border-color: var(--color-task-done);
-  box-shadow: inset 0 0 0 2px var(--color-bg);
-}
-.markdown-body li[data-item-type='task'][data-checked='true'] > p {
-  color: var(--color-text-muted);
-}
-
-.markdown-body hr {
+.milkdown .markdown-body hr {
   border: none;
   border-top: 2px solid var(--color-border);
   margin: var(--space-6) 0;
 }
 
-.markdown-body img {
+.milkdown .markdown-body img {
   max-width: 100%;
   border-radius: var(--radius-small);
 }
 
-.markdown-body table {
+.milkdown .markdown-body table {
   border-collapse: collapse;
   display: block;
   width: max-content;
   max-width: 100%;
   overflow-x: auto;
 }
-.markdown-body th,
-.markdown-body td {
+.milkdown .markdown-body th,
+.milkdown .markdown-body td {
   border: var(--rule-width) solid var(--color-border);
   padding: var(--space-1) var(--space-3);
   min-width: 3em;
   vertical-align: top;
 }
-.markdown-body th {
+.milkdown .markdown-body th {
   font-weight: 600;
   background: var(--color-subtle-bg);
 }
-.markdown-body td p,
-.markdown-body th p {
+.milkdown .markdown-body td p,
+.milkdown .markdown-body th p {
   margin: 0;
 }
-.markdown-body .selectedCell {
+.milkdown .markdown-body .selectedCell {
   background: var(--color-selection);
 }
 
@@ -226,3 +189,69 @@
   transform: translateY(-50%);
   font-size: var(--text-size-small);
 }
+
+/* Crepe layout: the block handle lives in the left gutter. */
+.milkdown .ProseMirror {
+  padding: var(--space-7) var(--space-8) var(--space-8);
+}
+
+/* Code blocks (CodeMirror inside the document) */
+.milkdown .milkdown-code-block {
+  background: var(--color-subtle-bg);
+  border-radius: var(--radius);
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3) var(--space-4);
+}
+/* Language picker and copy button float over the block on hover instead of
+   reserving an empty row above the code. */
+.milkdown .milkdown-code-block .tools {
+  position: absolute;
+  top: var(--space-1);
+  left: var(--space-4);
+  right: var(--space-2);
+  z-index: 1;
+  justify-content: flex-end;
+  gap: var(--space-1);
+  pointer-events: none;
+}
+.milkdown .milkdown-code-block .tools > * {
+  pointer-events: auto;
+}
+.milkdown .milkdown-code-block .tools .language-button {
+  margin-bottom: 0;
+}
+/* Crepe positions the picker with inline left/top (bottom-start); open it
+   under the right-aligned trigger instead. */
+.milkdown .milkdown-code-block .language-picker {
+  top: 100% !important;
+  left: auto !important;
+  right: 0;
+  padding-top: var(--space-1);
+}
+.milkdown .milkdown-code-block .cm-editor {
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: var(--text-size-small);
+}
+.milkdown .milkdown-code-block .cm-gutters {
+  background: transparent;
+  color: var(--color-syntax);
+}
+.milkdown .milkdown-code-block .cm-activeLine,
+.milkdown .milkdown-code-block .cm-activeLineGutter {
+  background: transparent;
+}
+.milkdown .milkdown-code-block .cm-focused .cm-activeLine,
+.milkdown .milkdown-code-block .cm-focused .cm-activeLineGutter {
+  background: var(--color-hover);
+}
+.tok-keyword { color: var(--syntax-keyword); }
+.tok-string, .tok-string2 { color: var(--syntax-string); }
+.tok-comment { color: var(--syntax-comment); font-style: italic; }
+.tok-number, .tok-bool, .tok-atom { color: var(--syntax-number); }
+.tok-typeName, .tok-className, .tok-namespace { color: var(--syntax-type); }
+.tok-propertyName, .tok-attributeName { color: var(--syntax-property); }
+.tok-variableName.tok-definition, .tok-function { color: var(--syntax-function); }
+.tok-meta, .tok-processingInstruction { color: var(--syntax-meta); }
+.tok-heading { font-weight: 600; }
+.tok-link, .tok-url { color: var(--color-accent); }

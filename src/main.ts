@@ -1,3 +1,4 @@
+import '@milkdown/crepe/theme/common/style.css'
 import './ui/tokens.css'
 import './ui/app.css'
 import './ui/document.css'
