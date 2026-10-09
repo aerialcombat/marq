@@ -1,0 +1,294 @@
+/* Web viewer chrome: toolbar, landing, prompts. Tokens only (see ui/tokens.css). */
+
+.web-app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
+}
+
+.web-app [hidden] {
+  display: none !important;
+}
+
+/* Toolbar */
+.web-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--space-7);
+  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-4);
+  border-bottom: var(--rule-width) solid var(--color-border);
+  background: var(--color-bg);
+  font-size: var(--text-size-small);
+}
+.web-brand {
+  font-weight: 600;
+  color: var(--color-heading);
+  letter-spacing: 0.01em;
+}
+.web-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-text-muted);
+}
+.web-tools {
+  display: flex;
+  gap: var(--space-1);
+  margin-left: auto;
+}
+.web-tool {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: var(--space-6);
+  padding: 0 var(--space-2);
+  border: none;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--color-text-muted);
+  font: inherit;
+  cursor: pointer;
+}
+.web-tool:hover,
+.web-tool[aria-pressed='true'] {
+  background: var(--color-hover);
+  color: var(--color-text);
+}
+.web-tool:focus-visible,
+.web-button:focus-visible,
+.web-link:focus-visible,
+.web-input:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+}
+.web-icon {
+  width: 1.25em;
+  height: 1.25em;
+  flex: none;
+}
+
+/* Editor area: the shared .editor-root scrolls, below the toolbar. */
+.web-editor {
+  flex: 1;
+  min-height: 0;
+  height: auto;
+}
+.web-editor img.is-unresolved {
+  display: inline-block;
+  padding: var(--space-1) var(--space-2);
+  border: var(--rule-width) dashed var(--color-border);
+  border-radius: var(--radius-small);
+  color: var(--color-text-muted);
+  font-size: var(--text-size-small);
+  font-style: italic;
+}
+
+/* Landing */
+.web-landing {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  justify-content: center;
+  padding: var(--space-8) var(--space-4) var(--space-7);
+}
+.web-landing-inner {
+  width: 100%;
+  max-width: calc(var(--column-width) * 0.68);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+.web-landing-title {
+  margin: 0;
+  font-size: var(--heading-2);
+  font-weight: 600;
+  line-height: var(--line-height-tight);
+  color: var(--color-heading);
+}
+.web-landing-title + .web-muted {
+  margin-top: calc(-1 * var(--space-3));
+}
+.web-muted {
+  margin: 0;
+  color: var(--color-text-muted);
+  line-height: var(--line-height);
+}
+.web-hint {
+  font-size: var(--text-size-small);
+}
+
+.web-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-7) var(--space-4);
+  border: var(--rule-width) dashed var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-subtle-bg);
+  text-align: center;
+  transition: border-color 120ms ease, background-color 120ms ease;
+}
+.web-drop-text {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+.is-drop-target .web-drop {
+  border-color: var(--color-accent);
+  background: var(--color-selection);
+}
+
+.web-url {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.web-label {
+  font-size: var(--text-size-small);
+  color: var(--color-text-muted);
+}
+.web-url-row {
+  display: flex;
+  gap: var(--space-2);
+}
+.web-input {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  border: var(--rule-width) solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+}
+.web-input::placeholder {
+  color: var(--color-syntax);
+}
+
+.web-button {
+  flex: none;
+  padding: var(--space-2) var(--space-4);
+  border: var(--rule-width) solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+}
+.web-button:hover {
+  background: var(--color-hover);
+}
+.web-button-primary {
+  border-color: var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+}
+.web-button-primary:hover {
+  background: var(--color-accent);
+  opacity: 0.9;
+}
+.web-link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-accent);
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.web-status {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: var(--rule-width) solid var(--color-border);
+  border-radius: var(--radius);
+  color: var(--color-text-muted);
+}
+.web-status.is-error {
+  border-color: var(--color-danger);
+  color: var(--color-text);
+}
+.web-status-text {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Notices and prompts */
+.web-notice {
+  position: fixed;
+  left: 50%;
+  bottom: var(--space-5);
+  transform: translateX(-50%);
+  max-width: calc(100vw - 2 * var(--space-4));
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius);
+  background: var(--color-heading);
+  color: var(--color-bg);
+  box-shadow: var(--shadow-2);
+  font-size: var(--text-size-small);
+  overflow-wrap: anywhere;
+  z-index: 10;
+}
+
+.web-dialog {
+  width: min(calc(var(--column-width) / 2), calc(100vw - 2 * var(--space-4)));
+  padding: var(--space-5);
+  border: var(--rule-width) solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  box-shadow: var(--shadow-2);
+}
+.web-dialog::backdrop {
+  background: var(--color-backdrop);
+}
+.web-dialog-text {
+  margin: 0 0 var(--space-5);
+  line-height: var(--line-height);
+}
+.web-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.web-spacer {
+  flex: 1;
+}
+
+@media (max-width: 600px) {
+  .web-tool-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .web-landing {
+    padding-top: var(--space-6);
+  }
+  .web-url-row {
+    flex-direction: column;
+  }
+  /* Phones have no hover block handle to make room for; keep just enough
+     gutter for the revealed heading markers. */
+  .web-editor .milkdown .ProseMirror {
+    padding: var(--space-5) var(--space-2) var(--space-7) var(--space-5);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .web-drop {
+    transition: none;
+  }
+}

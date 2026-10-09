@@ -37,11 +37,12 @@ export class DocumentSession {
     return this.editorBase !== this.savedBody || (this.editor?.isDirty() ?? false)
   }
 
-  async newDocument(): Promise<void> {
+  /** A new untitled document, optionally pre-filled (and so unsaved) with `markdown`. */
+  async newDocument(markdown = ''): Promise<void> {
     this.path = null
-    this.file = { bom: false, eol: '\n', frontmatter: '', body: '' }
+    this.file = decodeTextFile(markdown)
     this.savedBody = ''
-    await this.mount('')
+    await this.mount(this.file.body)
   }
 
   async open(path: string): Promise<void> {
