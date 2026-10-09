@@ -297,6 +297,7 @@
 }
 .milkdown .markdown-body .callout-type {
   appearance: none;
+  field-sizing: content;
   border: none;
   background: transparent;
   color: inherit;
@@ -328,4 +329,18 @@
   color: var(--color-text-muted);
   font-size: var(--text-size-small);
   font-style: italic;
+}
+
+/* Mermaid diagrams render in the code block's preview panel. */
+.milkdown .milkdown-code-block .preview svg[id^='marq-mermaid-'] {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+}
+.milkdown .milkdown-code-block .mermaid-error {
+  color: var(--color-callout-caution);
+  font-family: var(--font-mono);
+  font-size: var(--text-size-small);
+  white-space: pre-wrap;
 }

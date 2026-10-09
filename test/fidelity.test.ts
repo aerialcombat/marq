@@ -328,6 +328,26 @@ describe('callouts (GitHub alerts)', () => {
   })
 })
 
+describe('mermaid blocks', () => {
+  const source = 'Intro.\n\n~~~mermaid\nflowchart LR\n  A -->  B\n~~~\n\nEnd.\n'
+
+  test('untouched round-trip and edits elsewhere keep the block byte-identical', async () => {
+    const editor = await load(source)
+    expect(serializePreserving(editor.codec, editor.view.state.doc, createBaseline(editor.codec, source))).toBe(source)
+    appendToBlock(editor, 'End', '!')
+    expect(editor.getMarkdown()).toBe(source.replace('End.', 'End.!'))
+  })
+
+  test('editing the diagram source regenerates only that block, still a mermaid fence', async () => {
+    const editor = await load(source)
+    appendToBlock(editor, 'flowchart', '\n  B --> C')
+    const out = editor.getMarkdown()
+    expect(out.startsWith('Intro.\n\n')).toBe(true)
+    expect(out.endsWith('\n\nEnd.\n')).toBe(true)
+    expect(out).toMatch(/(~~~|```)mermaid\nflowchart LR\n {2}A --> {2}B\n {2}B --> C\n(~~~|```)/)
+  })
+})
+
 describe('inserted images', () => {
   test('a pasted image saves as a relative link; the rest is untouched', async () => {
     const source = 'Keep   *this*.\n\nShot:\n\n![old](a.png "T")\n'

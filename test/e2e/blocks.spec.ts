@@ -184,3 +184,55 @@ test.describe('image paste & drop', () => {
     expect(await invoked(page, 'write_text_file')).toEqual([])
   })
 })
+
+test.describe('mermaid diagrams', () => {
+  const FLOW = '```mermaid\nflowchart LR\n  A[Write] --> B[Render]\n```'
+  const diagram = (page: Page) => editor(page).locator('.preview svg[id^="marq-mermaid-"]')
+
+  test('mermaid is loaded only when a mermaid block exists', async ({ page }) => {
+    const requests: string[] = []
+    page.on('request', (r) => requests.push(r.url()))
+    await openDoc(page, '# Plain\n\n```js\nlet x\n```\n')
+    await page.waitForTimeout(500)
+    const mermaidRequests = () => requests.filter((u) => /deps\/mermaid|node_modules\/mermaid/.test(u))
+    expect(mermaidRequests()).toEqual([])
+    await openDoc(page, `${FLOW}\n`)
+    await expect(diagram(page)).toBeVisible({ timeout: 15_000 })
+    expect(mermaidRequests().length).toBeGreaterThan(0)
+  })
+
+  test('renders a diagram; the source stays editable and unchanged', async ({ page }) => {
+    const source = `Intro.\n\n${FLOW}\n`
+    await openDoc(page, source)
+    await expect(diagram(page)).toBeVisible({ timeout: 15_000 })
+    await expect(diagram(page)).toContainText('Render')
+    // Source and diagram together; "Hide" collapses the source.
+    await expect(editor(page).locator('.milkdown-code-block .cm-content')).toContainText('flowchart LR')
+    await caretAfter(page, 'Intro.')
+    await typeText(page, '!')
+    expect(await save(page)).toBe(source.replace('Intro.', 'Intro.!'))
+  })
+
+  test('a syntax error shows a message instead of a diagram', async ({ page }) => {
+    await openDoc(page, '```mermaid\nflowchart LR\n  A --> \n```\n')
+    await expect(editor(page).locator('.mermaid-error')).toBeVisible({ timeout: 15_000 })
+  })
+
+  test('follows the theme', async ({ page }) => {
+    await openDoc(page, `${FLOW}\n`)
+    await expect(diagram(page)).toBeVisible({ timeout: 15_000 })
+    const before = await diagram(page).getAttribute('id')
+    await menu(page, 'view.themeDark')
+    await expect.poll(() => diagram(page).getAttribute('id')).not.toBe(before)
+    expect(await save(page)).toBe(`${FLOW}\n`)
+  })
+
+  test('slash menu "Diagram" inserts a mermaid block', async ({ page }) => {
+    await openDoc(page, 'First.\n')
+    await newLineAfter(page, 'First.')
+    await typeText(page, '/diagram')
+    await page.locator('.milkdown-slash-menu').getByText('Diagram', { exact: true }).click()
+    await expect(diagram(page)).toBeVisible({ timeout: 15_000 })
+    expect(await save(page)).toBe('First.\n\n```mermaid\nflowchart TD\n  A[Start] --> B[End]\n```\n')
+  })
+})

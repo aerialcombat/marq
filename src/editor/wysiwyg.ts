@@ -25,6 +25,7 @@ import { classHighlighter } from '@lezer/highlight'
 import { createMarkdownEditor } from '../core/markdownEditor'
 import { addCalloutMenu, calloutEditing } from './callout'
 import { codeLanguageIds } from './codeLanguage'
+import { addDiagramMenu, mermaidTheme, renderMermaidPreview } from './mermaid'
 import { type ImageStore, imageUpload } from './imageUpload'
 import { type ImageRefreshers, type ImageResolver, imageView } from './imageView'
 import { syntaxReveal } from './syntaxReveal'
@@ -91,14 +92,24 @@ export async function createWysiwygEditor(opts: WysiwygOptions): Promise<Documen
       ...(opts.storeImage ? [imageUpload(opts.storeImage)] : []),
       codeLanguageIds,
       calloutEditing,
+      mermaidTheme,
       changeNotifier,
     ],
     attributes: { class: 'markdown-body', spellcheck: 'true' },
     featureConfigs: {
       [Crepe.Feature.Placeholder]: { text: 'Type / for commands', mode: 'block' },
-      [Crepe.Feature.BlockEdit]: { buildMenu: addCalloutMenu },
+      [Crepe.Feature.BlockEdit]: {
+        buildMenu: (builder) => {
+          addDiagramMenu(builder)
+          addCalloutMenu(builder)
+        },
+      },
       // Token-driven highlighting (see document.css) instead of Crepe's One Dark.
-      [Crepe.Feature.CodeMirror]: { theme: syntaxHighlighting(classHighlighter) },
+      [Crepe.Feature.CodeMirror]: {
+        theme: syntaxHighlighting(classHighlighter),
+        renderPreview: renderMermaidPreview,
+        previewLoading: 'Rendering diagram…',
+      },
     },
   })
 
