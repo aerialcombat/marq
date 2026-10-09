@@ -45,9 +45,28 @@ for (const [path, text] of Object.entries((window as { harnessSeed?: Record<stri
   files.set(path, text)
 }
 
+// Binary files written by the asset commands (images), by full path.
+const binaries = new Map<string, Uint8Array>()
+
+/** Mirror of the backend's write_asset: `<doc folder>/assets/<name>`, never overwriting. */
+function writeAsset(docPath: string, name: string, bytes: Uint8Array): string {
+  if (!name || /[\\/:]/.test(name) || name.startsWith('.')) throw new Error(`Invalid image file name “${name}”.`)
+  const dir = docPath.slice(0, docPath.lastIndexOf('/'))
+  const dot = name.lastIndexOf('.')
+  for (let n = 1; ; n++) {
+    const candidate = n === 1 ? name : dot > 0 ? `${name.slice(0, dot)}-${n}${name.slice(dot)}` : `${name}-${n}`
+    const path = `${dir}/assets/${candidate}`
+    if (!binaries.has(path)) {
+      binaries.set(path, bytes)
+      return `assets/${candidate}`
+    }
+  }
+}
+
 const log: { cmd: string; args: unknown }[] = []
 const harness = {
   files,
+  binaries,
   log,
   menu: (id: string) => emit('menu', id),
   emit: (event: string, payload: unknown) => emit(event, payload),
@@ -81,12 +100,28 @@ mockIPC(
         return harness.dialogAnswer
       case 'plugin:dialog|save':
         return '/docs/saved.md'
+      case 'copy_asset': {
+        const bytes = binaries.get(String(a.source)) ?? new TextEncoder().encode(String(a.source))
+        return writeAsset(String(a.docPath), String(a.name), bytes)
+      }
       default:
         return null
     }
   },
   { shouldMockEvents: true }
 )
+
+// write_asset sends raw bytes with its arguments in headers, which mockIPC
+// does not pass on; handle it before the mock.
+type Internals = { invoke(cmd: string, args: unknown, options?: { headers?: Record<string, string> }): Promise<unknown> }
+const internals = (window as unknown as { __TAURI_INTERNALS__: Internals }).__TAURI_INTERNALS__
+const mockedInvoke = internals.invoke
+internals.invoke = async (cmd, args, options) => {
+  if (cmd !== 'write_asset') return mockedInvoke(cmd, args, options)
+  const header = (key: string) => decodeURIComponent(options?.headers?.[key] ?? '')
+  log.push({ cmd, args: { docPath: header('marq-doc'), name: header('marq-name') } })
+  return writeAsset(header('marq-doc'), header('marq-name'), args as Uint8Array)
+}
 
 // mockIPC's event mocking delivers events emitted through the event plugin.
 const { emit: tauriEmit } = await import('@tauri-apps/api/event')

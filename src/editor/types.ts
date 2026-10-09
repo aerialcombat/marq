@@ -12,6 +12,10 @@ export interface DocumentEditor {
   markSaved(markdown: string): void
   /** Run an editor command by id; returns false if this surface does not support it. */
   runCommand(id: string): boolean
+  /** Insert images (relative srcs) at a window point (CSS px), or at the selection. */
+  insertImages(srcs: readonly string[], at?: { x: number; y: number }): void
+  /** Re-resolve image sources, e.g. after the document moved folders. */
+  refreshImages(): void
   focus(): void
   destroy(): void
 }

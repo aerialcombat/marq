@@ -37,9 +37,176 @@ pub fn write_text_atomic(path: &Path, contents: &str) -> Result<(), String> {
     })
 }
 
+// ---------------------------------------------------------------- assets
+
+/// Folder, next to the document, that pasted and dropped images go into.
+pub const ASSETS_DIR: &str = "assets";
+
+/// A bare file name: no separators, no traversal, not hidden, nothing a
+/// filesystem would reinterpret (Windows streams and reserved characters).
+fn valid_asset_name(name: &str) -> bool {
+    !name.is_empty()
+        && name.len() <= 200
+        && !name.starts_with('.')
+        && !name.ends_with(['.', ' '])
+        && !name.chars().any(|c| c.is_control() || matches!(c, '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|'))
+}
+
+/// `name`, then `stem-2.ext`, `stem-3.ext`, …
+fn candidate(name: &str, n: u32) -> String {
+    if n == 1 {
+        return name.to_string();
+    }
+    match name.rfind('.') {
+        Some(dot) if dot > 0 => format!("{}-{n}{}", &name[..dot], &name[dot..]),
+        _ => format!("{name}-{n}"),
+    }
+}
+
+/// Write `bytes` as `assets/<name>` inside the folder of `doc_path`, never
+/// overwriting an existing file (a numeric suffix is added instead). The write
+/// is atomic and can never land outside the document's folder. Returns the
+/// path written, relative to the document, with `/` separators.
+pub fn write_asset(doc_path: &Path, name: &str, bytes: &[u8]) -> Result<String, String> {
+    if !valid_asset_name(name) {
+        return Err(format!("Invalid image file name “{name}”."));
+    }
+    // The folder the document was opened from: relative image paths resolve there.
+    let doc_dir = doc_path
+        .parent()
+        .and_then(|d| fs::canonicalize(d).ok())
+        .ok_or("Save the document before adding images.")?;
+    let assets = doc_dir.join(ASSETS_DIR);
+    fs::create_dir_all(&assets).map_err(|e| format!("Could not create {}: {e}", assets.display()))?;
+    // `assets` may be a symlink; wherever it points must still be inside the folder.
+    let assets = fs::canonicalize(&assets).map_err(|e| format!("Could not open {}: {e}", assets.display()))?;
+    if !assets.starts_with(&doc_dir) || !assets.is_dir() {
+        return Err(format!("{} must be a folder inside {}.", ASSETS_DIR, doc_dir.display()));
+    }
+
+    let tmp = assets.join(format!(".{name}.marq-save"));
+    let written = (|| -> std::io::Result<Option<String>> {
+        let mut file = File::create(&tmp)?;
+        file.write_all(bytes)?;
+        file.sync_all()?;
+        drop(file);
+        for n in 1..=9999 {
+            let file_name = candidate(name, n);
+            let target = assets.join(&file_name);
+            // A hard link publishes the complete file atomically and fails if
+            // the name is taken, so an existing file is never replaced.
+            match fs::hard_link(&tmp, &target) {
+                Ok(()) => return Ok(Some(file_name)),
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                // Filesystems without hard links (FAT, some network shares).
+                Err(_) if !target.exists() => {
+                    fs::rename(&tmp, &target)?;
+                    return Ok(Some(file_name));
+                }
+                Err(_) => continue,
+            }
+        }
+        Ok(None)
+    })();
+    let _ = fs::remove_file(&tmp);
+    match written {
+        Ok(Some(file_name)) => Ok(format!("{ASSETS_DIR}/{file_name}")),
+        Ok(None) => Err(format!("Too many files named like {name} in {}.", assets.display())),
+        Err(e) => Err(format!("Could not save image {name}: {e}")),
+    }
+}
+
+/// Copy the file at `source` (e.g. dropped from the file manager) into the
+/// document's assets folder as `name`. See [`write_asset`].
+pub fn copy_asset(doc_path: &Path, name: &str, source: &Path) -> Result<String, String> {
+    let bytes = fs::read(source).map_err(|e| format!("Could not read {}: {e}", source.display()))?;
+    write_asset(doc_path, name, &bytes)
+}
+
+/// Decode `%XX` escapes (as produced by `encodeURIComponent`) into UTF-8 text.
+pub fn percent_decode(s: &str) -> Option<String> {
+    let bytes = s.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%' {
+            let hex = std::str::from_utf8(bytes.get(i + 1..i + 3)?).ok()?;
+            out.push(u8::from_str_radix(hex, 16).ok()?);
+            i += 3;
+        } else {
+            out.push(bytes[i]);
+            i += 1;
+        }
+    }
+    String::from_utf8(out).ok()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn asset_goes_into_assets_folder_without_overwriting() {
+        let dir = tempfile::tempdir().unwrap();
+        let doc = dir.path().join("notes.md");
+        fs::write(&doc, "# hi").unwrap();
+        assert_eq!(write_asset(&doc, "image-1.png", b"one").unwrap(), "assets/image-1.png");
+        assert_eq!(write_asset(&doc, "image-1.png", b"two").unwrap(), "assets/image-1-2.png");
+        assert_eq!(write_asset(&doc, "image-1.png", b"three").unwrap(), "assets/image-1-3.png");
+        assert_eq!(fs::read(dir.path().join("assets/image-1.png")).unwrap(), b"one");
+        assert_eq!(fs::read(dir.path().join("assets/image-1-2.png")).unwrap(), b"two");
+        // No temporary files left behind.
+        assert_eq!(fs::read_dir(dir.path().join("assets")).unwrap().count(), 3);
+    }
+
+    #[test]
+    fn asset_names_cannot_escape_the_folder() {
+        let dir = tempfile::tempdir().unwrap();
+        let doc = dir.path().join("notes.md");
+        fs::write(&doc, "").unwrap();
+        for bad in ["../evil.png", "..", ".", "", "a/b.png", "a\\b.png", "/etc/passwd", "C:x.png", ".hidden.png", "x.png\0", "trail.png."] {
+            assert!(write_asset(&doc, bad, b"x").is_err(), "{bad:?} must be rejected");
+        }
+        assert!(!dir.path().join("evil.png").exists());
+        assert!(fs::read_dir(dir.path()).unwrap().count() <= 2);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn assets_symlink_pointing_outside_is_refused() {
+        let dir = tempfile::tempdir().unwrap();
+        let outside = tempfile::tempdir().unwrap();
+        let doc = dir.path().join("notes.md");
+        fs::write(&doc, "").unwrap();
+        std::os::unix::fs::symlink(outside.path(), dir.path().join("assets")).unwrap();
+        assert!(write_asset(&doc, "a.png", b"x").is_err());
+        assert_eq!(fs::read_dir(outside.path()).unwrap().count(), 0);
+    }
+
+    #[test]
+    fn asset_names_keep_unicode_and_get_suffixes() {
+        assert!(valid_asset_name("스크린샷 1.png"));
+        assert_eq!(candidate("a.tar.gz", 2), "a.tar-2.gz");
+        assert_eq!(candidate("noext", 3), "noext-3");
+    }
+
+    #[test]
+    fn copy_asset_copies_bytes() {
+        let dir = tempfile::tempdir().unwrap();
+        let doc = dir.path().join("notes.md");
+        let src = dir.path().join("photo.jpg");
+        fs::write(&src, [0xff, 0xd8, 0x00]).unwrap();
+        assert_eq!(copy_asset(&doc, "photo.jpg", &src).unwrap(), "assets/photo.jpg");
+        assert_eq!(fs::read(dir.path().join("assets/photo.jpg")).unwrap(), [0xff, 0xd8, 0x00]);
+    }
+
+    #[test]
+    fn percent_decoding() {
+        assert_eq!(percent_decode("%2Fdocs%2F%EC%8A%A4.md").unwrap(), "/docs/스.md");
+        assert_eq!(percent_decode("plain").unwrap(), "plain");
+        assert!(percent_decode("%zz").is_none());
+        assert!(percent_decode("%e").is_none());
+    }
 
     #[test]
     fn atomic_write_replaces_and_preserves_symlink() {

@@ -122,6 +122,31 @@ fn write_text_file(path: PathBuf, contents: String) -> Result<(), String> {
     files::write_text_atomic(&path, &contents)
 }
 
+/// Save image bytes (the raw request body) into the document's assets folder.
+/// Headers `marq-doc` and `marq-name` carry the percent-encoded document path
+/// and file name. Returns the relative path written.
+#[tauri::command]
+fn write_asset(request: tauri::ipc::Request<'_>) -> Result<String, String> {
+    let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
+        return Err("Expected image bytes.".into());
+    };
+    let header = |key: &str| {
+        request
+            .headers()
+            .get(key)
+            .and_then(|v| v.to_str().ok())
+            .and_then(files::percent_decode)
+            .ok_or_else(|| format!("Missing {key}."))
+    };
+    files::write_asset(Path::new(&header("marq-doc")?), &header("marq-name")?, bytes)
+}
+
+/// Copy a file (dropped from the file manager) into the document's assets folder.
+#[tauri::command]
+fn copy_asset(doc_path: PathBuf, name: String, source: PathBuf) -> Result<String, String> {
+    files::copy_asset(&doc_path, &name, &source)
+}
+
 /// Called once by each window's frontend on boot; returns the file it should open.
 #[tauri::command]
 fn window_ready(window: WebviewWindow, state: State<AppState>) -> Option<PathBuf> {
@@ -224,6 +249,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             read_text_file,
             write_text_file,
+            write_asset,
+            copy_asset,
             window_ready,
             set_document_path,
             open_in_new_window,

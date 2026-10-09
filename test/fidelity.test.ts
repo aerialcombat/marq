@@ -327,3 +327,16 @@ describe('callouts (GitHub alerts)', () => {
     expect(callouts(await load(out))).toEqual(['NOTE', 'WARNING', 'TIP', 'CAUTION', 'IMPORTANT'])
   })
 })
+
+describe('inserted images', () => {
+  test('a pasted image saves as a relative link; the rest is untouched', async () => {
+    const source = 'Keep   *this*.\n\nShot:\n\n![old](a.png "T")\n'
+    const editor = await load(source)
+    const { state } = editor.view
+    let pos = -1
+    state.doc.descendants((n, p) => void (pos === -1 && n.textContent === 'Shot:' && n.isTextblock && (pos = p + n.nodeSize - 1)))
+    const image = state.schema.nodes.image!.create({ src: 'assets/image-20261010-153012.png', alt: '', title: '' })
+    editor.view.dispatch(state.tr.insert(pos, image))
+    expect(editor.getMarkdown()).toBe(source.replace('Shot:', 'Shot:![](assets/image-20261010-153012.png)'))
+  })
+})

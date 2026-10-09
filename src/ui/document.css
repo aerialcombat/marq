@@ -322,3 +322,10 @@
 .milkdown .markdown-body .callout-body > :last-child {
   margin-bottom: 0;
 }
+
+/* Placeholder while a pasted or dropped image is being saved. */
+.milkdown .markdown-body .image-saving {
+  color: var(--color-text-muted);
+  font-size: var(--text-size-small);
+  font-style: italic;
+}

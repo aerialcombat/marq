@@ -6,6 +6,7 @@ declare global {
   interface Window {
     harness: {
       files: Map<string, string>
+      binaries: Map<string, Uint8Array>
       log: { cmd: string; args: unknown }[]
       menu(id: string): void
       emit(event: string, payload: unknown): void
