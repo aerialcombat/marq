@@ -36,8 +36,24 @@ for (const [path, text] of Object.entries(corpus)) files.set(`/corpus/${path.spl
 // A large synthetic document for performance and memory checks.
 files.set('/big.md', Array.from({ length: 60 }, () => files.get('/corpus/kitchen-sink.md')).join('\n'))
 
+// End-to-end tests seed the opened file through the URL (?file=<path>&seed=<text>)
+// or, for large files, an init script that sets window.harnessSeed = { path: text }.
+const params = new URLSearchParams(location.search)
+const seed = params.get('seed')
+if (seed !== null && params.get('file')) files.set(params.get('file')!, seed)
+for (const [path, text] of Object.entries((window as { harnessSeed?: Record<string, string> }).harnessSeed ?? {})) {
+  files.set(path, text)
+}
+
 const log: { cmd: string; args: unknown }[] = []
-const harness = { files, log, menu: (id: string) => emit('menu', id), dialogs: [] as unknown[], dialogAnswer: 'Cancel' as string }
+const harness = {
+  files,
+  log,
+  menu: (id: string) => emit('menu', id),
+  emit: (event: string, payload: unknown) => emit(event, payload),
+  dialogs: [] as unknown[],
+  dialogAnswer: 'Cancel' as string,
+}
 Object.assign(window, { harness })
 
 let emit: (event: string, payload: unknown) => void = () => {}
@@ -51,7 +67,7 @@ mockIPC(
     const a = args as Record<string, unknown>
     switch (cmd) {
       case 'window_ready':
-        return new URLSearchParams(location.search).get('file')
+        return params.get('file')
       case 'read_text_file': {
         const text = files.get(String(a.path))
         if (text === undefined) throw new Error(`Could not read ${a.path}`)

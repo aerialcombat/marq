@@ -8,7 +8,6 @@ import {
   insertHrCommand,
   toggleEmphasisCommand,
   toggleInlineCodeCommand,
-  toggleLinkCommand,
   toggleStrongCommand,
   turnIntoTextCommand,
   wrapInBlockquoteCommand,
@@ -16,6 +15,7 @@ import {
   wrapInHeadingCommand,
   wrapInOrderedListCommand,
 } from '@milkdown/kit/preset/commonmark'
+import { toggleLinkCommand } from '@milkdown/kit/component/link-tooltip'
 import { insertTableCommand, toggleStrikethroughCommand } from '@milkdown/kit/preset/gfm'
 import { Plugin, PluginKey } from '@milkdown/kit/prose/state'
 import { $prose, callCommand } from '@milkdown/kit/utils'
@@ -23,6 +23,7 @@ import { syntaxHighlighting } from '@codemirror/language'
 import { Crepe } from '@milkdown/crepe'
 import { classHighlighter } from '@lezer/highlight'
 import { createMarkdownEditor } from '../core/markdownEditor'
+import { codeLanguageIds } from './codeLanguage'
 import { type ImageResolver, imageView } from './imageView'
 import { syntaxReveal } from './syntaxReveal'
 import type { DocumentEditor, EditorCallbacks } from './types'
@@ -43,7 +44,8 @@ const commands: Record<string, Action> = {
   'mark.emphasis': run(toggleEmphasisCommand),
   'mark.code': run(toggleInlineCodeCommand),
   'mark.strike': run(toggleStrikethroughCommand),
-  'mark.link': run(toggleLinkCommand, { href: '' }),
+  // Crepe's link command: adds the link and opens its URL editor (or removes it).
+  'mark.link': run(toggleLinkCommand),
   'block.paragraph': run(turnIntoTextCommand),
   'block.quote': run(wrapInBlockquoteCommand),
   'block.codeBlock': run(createCodeBlockCommand),
@@ -78,7 +80,7 @@ export async function createWysiwygEditor(opts: WysiwygOptions): Promise<Documen
   const editor = await createMarkdownEditor({
     root: opts.root,
     markdown: opts.markdown,
-    plugins: [syntaxReveal, imageView(opts.resolveImage), changeNotifier],
+    plugins: [syntaxReveal, imageView(opts.resolveImage), codeLanguageIds, changeNotifier],
     attributes: { class: 'markdown-body', spellcheck: 'true' },
     featureConfigs: {
       [Crepe.Feature.Placeholder]: { text: 'Type / for commands', mode: 'block' },

@@ -15,6 +15,7 @@ npm install
 npm run tauri dev        # run the app
 npm test                 # unit + fidelity tests
 FIDELITY_CORPUS=~/notes npm test   # also round-trip/edit every .md in a folder
+npm run test:e2e         # end-to-end: editing, menus, saving, prompts (headless Chromium)
 npm run typecheck
 CI=true npm run tauri build -- --bundles app,dmg   # release .app + .dmg
 ```
