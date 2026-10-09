@@ -1,0 +1,219 @@
+/* Design tokens — the only place raw colors, sizes and fonts appear. */
+
+:root {
+  /* macOS: San Francisco. Windows: Segoe UI Variable (11) / Segoe UI (10), with
+     Microsoft YaHei / Yu Gothic / Malgun Gothic for CJK. Linux: Noto Sans. */
+  --font-text: -apple-system, BlinkMacSystemFont, 'Segoe UI Variable Text', 'Segoe UI', 'Helvetica Neue',
+    'Noto Sans', 'Microsoft YaHei', 'Yu Gothic UI', 'Malgun Gothic', Arial, sans-serif, 'Apple Color Emoji',
+    'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+  /* Cascadia Mono (Windows 11) is Cascadia Code without ligatures, so code reads as typed. */
+  --font-mono: ui-monospace, 'SF Mono', Menlo, 'Cascadia Mono', Consolas, 'Liberation Mono', 'Noto Sans Mono',
+    monospace;
+
+  --text-size: 16px;
+  --text-size-small: 0.875em;
+  --line-height: 1.7;
+  --line-height-tight: 1.25;
+  /* Display face for the web landing page only; self-hosted, see web/main.ts. */
+  --font-display: 'Instrument Serif', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif;
+  --text-hero: clamp(46px, 7.6vw, 96px);
+  --text-display-2: clamp(32px, 4.4vw, 52px);
+  --tracking-wide: 0.14em;
+  --tracking-tight: -0.02em;
+  --heading-1: 2em;
+  --heading-2: 1.55em;
+  --heading-3: 1.3em;
+  --heading-4: 1.1em;
+  --heading-5: 1em;
+  --heading-6: 0.95em;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 72px;
+
+  --column-width: 820px;
+  --radius-small: 3px;
+  --radius: 6px;
+  --radius-large: 14px;
+  --radius-pill: 999px;
+  --rule-width: 1px;
+  --duration: 160ms;
+  --duration-slow: 700ms;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --quote-bar: 4px;
+
+  --color-bg: #ffffff;
+  --color-text: #24292f;
+  --color-text-muted: #6e7781;
+  --color-heading: #1f2328;
+  --color-accent: #0969da;
+  --color-border: #d8dee4;
+  --color-subtle-bg: #f6f8fa;
+  --color-code-bg: rgba(175, 184, 193, 0.2);
+  --color-selection: rgba(9, 105, 218, 0.18);
+  --color-syntax: #a0a7b0;
+  --color-task-done: #1a7f37;
+  --color-caret: #0969da;
+  --color-hover: rgba(208, 215, 222, 0.45);
+  --color-surface-raised: #ffffff;
+  --color-on-accent: #ffffff;
+  --color-danger: #cf222e;
+  --color-backdrop: rgba(31, 35, 40, 0.32);
+  --color-callout-note: #0969da;
+  --color-callout-note-bg: rgba(9, 105, 218, 0.07);
+  --color-callout-tip: #1a7f37;
+  --color-callout-tip-bg: rgba(26, 127, 55, 0.07);
+  --color-callout-important: #8250df;
+  --color-callout-important-bg: rgba(130, 80, 223, 0.07);
+  --color-callout-warning: #9a6700;
+  --color-callout-warning-bg: rgba(212, 167, 44, 0.12);
+  --color-callout-caution: #cf222e;
+  --color-callout-caution-bg: rgba(207, 34, 46, 0.07);
+  --shadow-1: 0 1px 3px rgba(31, 35, 40, 0.12), 0 1px 2px rgba(31, 35, 40, 0.08);
+  --shadow-2: 0 8px 24px rgba(31, 35, 40, 0.14), 0 2px 6px rgba(31, 35, 40, 0.08);
+  --syntax-keyword: #cf222e;
+  --syntax-string: #0a3069;
+  --syntax-comment: #6e7781;
+  --syntax-number: #0550ae;
+  --syntax-type: #953800;
+  --syntax-property: #0550ae;
+  --syntax-function: #8250df;
+  --syntax-meta: #57606a;
+  --color-paper: #fbfaf7;
+  --color-ink: #1f2328;
+  --color-on-ink: #ffffff;
+  --color-mark: rgba(255, 208, 0, 0.45);
+  --color-grid: rgba(31, 35, 40, 0.08);
+  --color-glow: rgba(9, 105, 218, 0.1);
+  --shadow-3: 0 0 0 1px rgba(31, 35, 40, 0.06), 0 2px 4px rgba(31, 35, 40, 0.04), 0 24px 48px -12px rgba(31, 35, 40, 0.18),
+    0 48px 96px -24px rgba(31, 35, 40, 0.16);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --color-bg: #1e1f22;
+    --color-text: #d4d7dc;
+    --color-text-muted: #8b929b;
+    --color-heading: #eceef1;
+    --color-accent: #58a6ff;
+    --color-border: #3a3d42;
+    --color-subtle-bg: #26282c;
+    --color-code-bg: rgba(110, 118, 129, 0.3);
+    --color-selection: rgba(88, 166, 255, 0.28);
+    --color-syntax: #6b727c;
+    --color-task-done: #3fb950;
+    --color-caret: #58a6ff;
+    --color-hover: rgba(110, 118, 129, 0.25);
+    --color-surface-raised: #2b2d31;
+    --color-on-accent: #0d1117;
+    --color-danger: #ff7b72;
+    --color-backdrop: rgba(0, 0, 0, 0.55);
+    --color-callout-note: #58a6ff;
+    --color-callout-note-bg: rgba(88, 166, 255, 0.1);
+    --color-callout-tip: #3fb950;
+    --color-callout-tip-bg: rgba(63, 185, 80, 0.1);
+    --color-callout-important: #ab7df8;
+    --color-callout-important-bg: rgba(171, 125, 248, 0.1);
+    --color-callout-warning: #d29922;
+    --color-callout-warning-bg: rgba(210, 153, 34, 0.12);
+    --color-callout-caution: #f85149;
+    --color-callout-caution-bg: rgba(248, 81, 73, 0.1);
+    --shadow-1: 0 1px 3px rgba(0, 0, 0, 0.5);
+    --shadow-2: 0 8px 24px rgba(0, 0, 0, 0.55);
+    --syntax-keyword: #ff7b72;
+    --syntax-string: #a5d6ff;
+    --syntax-comment: #8b949e;
+    --syntax-number: #79c0ff;
+    --syntax-type: #ffa657;
+    --syntax-property: #79c0ff;
+    --syntax-function: #d2a8ff;
+    --syntax-meta: #8b949e;
+    --color-paper: #161719;
+    --color-ink: #eceef1;
+    --color-on-ink: #161719;
+    --color-mark: rgba(250, 204, 21, 0.3);
+    --color-grid: rgba(255, 255, 255, 0.07);
+    --color-glow: rgba(88, 166, 255, 0.12);
+    --shadow-3: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 24px 48px -12px rgba(0, 0, 0, 0.6), 0 48px 96px -24px rgba(0, 0, 0, 0.5);
+  }
+}
+
+:root[data-theme='dark'] {
+  --color-bg: #1e1f22;
+  --color-text: #d4d7dc;
+  --color-text-muted: #8b929b;
+  --color-heading: #eceef1;
+  --color-accent: #58a6ff;
+  --color-border: #3a3d42;
+  --color-subtle-bg: #26282c;
+  --color-code-bg: rgba(110, 118, 129, 0.3);
+  --color-selection: rgba(88, 166, 255, 0.28);
+  --color-syntax: #6b727c;
+  --color-task-done: #3fb950;
+  --color-caret: #58a6ff;
+  --color-hover: rgba(110, 118, 129, 0.25);
+  --color-surface-raised: #2b2d31;
+  --color-on-accent: #0d1117;
+  --color-danger: #ff7b72;
+  --color-backdrop: rgba(0, 0, 0, 0.55);
+  --color-callout-note: #58a6ff;
+  --color-callout-note-bg: rgba(88, 166, 255, 0.1);
+  --color-callout-tip: #3fb950;
+  --color-callout-tip-bg: rgba(63, 185, 80, 0.1);
+  --color-callout-important: #ab7df8;
+  --color-callout-important-bg: rgba(171, 125, 248, 0.1);
+  --color-callout-warning: #d29922;
+  --color-callout-warning-bg: rgba(210, 153, 34, 0.12);
+  --color-callout-caution: #f85149;
+  --color-callout-caution-bg: rgba(248, 81, 73, 0.1);
+  --shadow-1: 0 1px 3px rgba(0, 0, 0, 0.5);
+  --shadow-2: 0 8px 24px rgba(0, 0, 0, 0.55);
+  --syntax-keyword: #ff7b72;
+  --syntax-string: #a5d6ff;
+  --syntax-comment: #8b949e;
+  --syntax-number: #79c0ff;
+  --syntax-type: #ffa657;
+  --syntax-property: #79c0ff;
+  --syntax-function: #d2a8ff;
+  --syntax-meta: #8b949e;
+  --color-paper: #161719;
+  --color-ink: #eceef1;
+  --color-on-ink: #161719;
+  --color-mark: rgba(250, 204, 21, 0.3);
+  --color-grid: rgba(255, 255, 255, 0.07);
+  --color-glow: rgba(88, 166, 255, 0.12);
+  --shadow-3: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 24px 48px -12px rgba(0, 0, 0, 0.6), 0 48px 96px -24px rgba(0, 0, 0, 0.5);
+}
+
+/* Crepe (menus, handles, toolbars) reads its own variables; derive them from
+   Marq's tokens so there is still a single theme layer. */
+.milkdown {
+  --crepe-color-background: var(--color-bg);
+  --crepe-color-on-background: var(--color-text);
+  --crepe-color-surface: var(--color-surface-raised);
+  --crepe-color-surface-low: var(--color-subtle-bg);
+  --crepe-color-on-surface: var(--color-text);
+  --crepe-color-on-surface-variant: var(--color-text-muted);
+  --crepe-color-outline: var(--color-syntax);
+  --crepe-color-primary: var(--color-accent);
+  --crepe-color-secondary: var(--color-border);
+  --crepe-color-on-secondary: var(--color-text);
+  --crepe-color-inverse: var(--color-heading);
+  --crepe-color-on-inverse: var(--color-bg);
+  --crepe-color-inline-code: var(--color-text);
+  --crepe-color-error: #cf222e;
+  --crepe-color-hover: var(--color-hover);
+  --crepe-color-selected: var(--color-selection);
+  --crepe-color-inline-area: var(--color-code-bg);
+  --crepe-base-font-size: var(--text-size);
+  --crepe-font-title: var(--font-text);
+  --crepe-font-default: var(--font-text);
+  --crepe-font-code: var(--font-mono);
+  --crepe-shadow-1: var(--shadow-1);
+  --crepe-shadow-2: var(--shadow-2);
+}
