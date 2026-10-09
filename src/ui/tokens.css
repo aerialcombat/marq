@@ -1,0 +1,78 @@
+/* Design tokens — the only place raw colors, sizes and fonts appear. */
+
+:root {
+  --font-text: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Helvetica Neue', Arial, 'Noto Sans',
+    'Apple Color Emoji', 'Segoe UI Emoji', sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', 'Cascadia Code', Menlo, Consolas, 'Liberation Mono', monospace;
+
+  --text-size: 16px;
+  --text-size-small: 0.875em;
+  --line-height: 1.7;
+  --line-height-tight: 1.25;
+  --heading-1: 2em;
+  --heading-2: 1.55em;
+  --heading-3: 1.3em;
+  --heading-4: 1.1em;
+  --heading-5: 1em;
+  --heading-6: 0.95em;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 72px;
+
+  --column-width: 820px;
+  --radius-small: 3px;
+  --radius: 6px;
+  --rule-width: 1px;
+  --quote-bar: 4px;
+
+  --color-bg: #ffffff;
+  --color-text: #24292f;
+  --color-text-muted: #6e7781;
+  --color-heading: #1f2328;
+  --color-accent: #0969da;
+  --color-border: #d8dee4;
+  --color-subtle-bg: #f6f8fa;
+  --color-code-bg: rgba(175, 184, 193, 0.2);
+  --color-selection: rgba(9, 105, 218, 0.18);
+  --color-syntax: #a0a7b0;
+  --color-task-done: #1a7f37;
+  --color-caret: #0969da;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --color-bg: #1e1f22;
+    --color-text: #d4d7dc;
+    --color-text-muted: #8b929b;
+    --color-heading: #eceef1;
+    --color-accent: #58a6ff;
+    --color-border: #3a3d42;
+    --color-subtle-bg: #26282c;
+    --color-code-bg: rgba(110, 118, 129, 0.3);
+    --color-selection: rgba(88, 166, 255, 0.28);
+    --color-syntax: #6b727c;
+    --color-task-done: #3fb950;
+    --color-caret: #58a6ff;
+  }
+}
+
+:root[data-theme='dark'] {
+  --color-bg: #1e1f22;
+  --color-text: #d4d7dc;
+  --color-text-muted: #8b929b;
+  --color-heading: #eceef1;
+  --color-accent: #58a6ff;
+  --color-border: #3a3d42;
+  --color-subtle-bg: #26282c;
+  --color-code-bg: rgba(110, 118, 129, 0.3);
+  --color-selection: rgba(88, 166, 255, 0.28);
+  --color-syntax: #6b727c;
+  --color-task-done: #3fb950;
+  --color-caret: #58a6ff;
+}

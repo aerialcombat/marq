@@ -1,0 +1,76 @@
+// Browser test harness: runs the real frontend against Tauri's official IPC
+// mocks, with an in-memory file system. Not part of the app bundle.
+// Open http://localhost:1420/test/harness/?file=/docs/sample.md
+
+import { clearMocks, mockConvertFileSrc, mockIPC, mockWindows } from '@tauri-apps/api/mocks'
+
+const files = new Map<string, string>([
+  [
+    '/docs/sample.md',
+    `Folio Harness
+=============
+
+A paragraph with *emphasis*, __strong__, \`code\` and a [link](https://example.com).
+
+* star bullet
+* second
+
+- [ ] open task
+- [x] done task
+
+| a | b |
+|---|---|
+| 1 | 2 |
+
+\`\`\`js
+const x = 1
+\`\`\`
+`,
+  ],
+])
+
+// Every test corpus file is also available at /corpus/<name>.
+const corpus = import.meta.glob('../corpus/*.md', { query: '?raw', import: 'default', eager: true })
+for (const [path, text] of Object.entries(corpus)) files.set(`/corpus/${path.split('/').pop()}`, text as string)
+
+const log: { cmd: string; args: unknown }[] = []
+const harness = { files, log, menu: (id: string) => emit('menu', id), dialogs: [] as unknown[], dialogAnswer: 'Cancel' as string }
+Object.assign(window, { harness })
+
+let emit: (event: string, payload: unknown) => void = () => {}
+
+clearMocks()
+mockWindows('doc-0')
+mockConvertFileSrc('macos')
+mockIPC(
+  (cmd, args) => {
+    log.push({ cmd, args })
+    const a = args as Record<string, unknown>
+    switch (cmd) {
+      case 'window_ready':
+        return new URLSearchParams(location.search).get('file')
+      case 'read_text_file': {
+        const text = files.get(String(a.path))
+        if (text === undefined) throw new Error(`Could not read ${a.path}`)
+        return text
+      }
+      case 'write_text_file':
+        files.set(String(a.path), String(a.contents))
+        return null
+      case 'plugin:dialog|message':
+        harness.dialogs.push(a)
+        return harness.dialogAnswer
+      case 'plugin:dialog|save':
+        return '/docs/saved.md'
+      default:
+        return null
+    }
+  },
+  { shouldMockEvents: true }
+)
+
+// mockIPC's event mocking delivers events emitted through the event plugin.
+const { emit: tauriEmit } = await import('@tauri-apps/api/event')
+emit = (event, payload) => void tauriEmit(event, payload)
+
+await import('../../src/main')
