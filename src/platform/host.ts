@@ -46,7 +46,7 @@ export const tauriHost: Host = {
     })
     return choice === labels.yes || choice === 'Yes' ? 'save' : choice === labels.no || choice === 'No' ? 'discard' : 'cancel'
   },
-  showError: (text) => message(text, { title: 'Folio', kind: 'error' }).then(() => undefined),
+  showError: (text) => message(text, { title: 'Marq', kind: 'error' }).then(() => undefined),
   setTitle: (title) => getCurrentWindow().setTitle(title),
   setZoom: (factor) => getCurrentWebview().setZoom(factor),
   close: () => getCurrentWindow().close(),

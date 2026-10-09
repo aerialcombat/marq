@@ -26,7 +26,7 @@ export function fenceId(language: string): string {
 export const codeLanguageIds = $prose(
   () =>
     new Plugin({
-      key: new PluginKey('folio-code-language'),
+      key: new PluginKey('marq-code-language'),
       appendTransaction(transactions, _old, state) {
         const fixes: number[] = []
         transactions.forEach((tr, i) => {

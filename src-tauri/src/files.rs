@@ -19,7 +19,7 @@ pub fn write_text_atomic(path: &Path, contents: &str) -> Result<(), String> {
     let target = resolve(path);
     let dir = target.parent().ok_or("Invalid file path.")?;
     let name = target.file_name().ok_or("Invalid file path.")?.to_string_lossy();
-    let tmp = dir.join(format!(".{name}.folio-save"));
+    let tmp = dir.join(format!(".{name}.marq-save"));
 
     let result = (|| -> std::io::Result<()> {
         let mut file = File::create(&tmp)?;

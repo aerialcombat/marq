@@ -13,4 +13,4 @@ function normalize(node: Nodes) {
   if ('children' in node) for (const child of node.children) normalize(child)
 }
 
-export const remarkImageAttrs = $remark('folioImageAttrs', () => () => (tree: Root) => normalize(tree))
+export const remarkImageAttrs = $remark('marqImageAttrs', () => () => (tree: Root) => normalize(tree))

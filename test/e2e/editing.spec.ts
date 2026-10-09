@@ -44,8 +44,7 @@ test.describe('slash menu', () => {
     await newLineAfter(page, 'First.')
     await typeText(page, '/quo')
     await expect(page.locator('.milkdown-slash-menu').getByText('Quote', { exact: true })).toBeVisible()
-    await page.keyboard.press('Enter')
-    await typeText(page, 'Wise words')
+    await typeText(page, '\nWise words')
     expect(await save(page)).toBe('First.\n\n> Wise words\n')
   })
 
@@ -54,8 +53,7 @@ test.describe('slash menu', () => {
     await newLineAfter(page, 'First.')
     await typeText(page, '/task')
     await expect(page.locator('.milkdown-slash-menu').getByText('Task List', { exact: true })).toBeVisible()
-    await page.keyboard.press('Enter')
-    await typeText(page, 'Buy milk')
+    await typeText(page, '\nBuy milk')
     expect(await save(page)).toMatch(/^First\.\n\n[*-] \[ \] Buy milk\n$/)
   })
 

@@ -1,9 +1,9 @@
-# Folio
+# Marq
 
 A fluid, Typora-style WYSIWYG Markdown editor for macOS and Windows, built on
 Tauri 2 and Milkdown (ProseMirror).
 
-**Core promise: Folio never reformats your file.** Blocks you did not edit are
+**Core promise: Marq never reformats your file.** Blocks you did not edit are
 written back byte-for-byte; only edited blocks are regenerated, in your
 document's own style (bullet, emphasis and fence markers are detected).
 Line endings, BOM and front matter are preserved.

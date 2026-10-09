@@ -90,7 +90,7 @@ function decorations(state: EditorState): DecorationSet {
 export const syntaxReveal = $prose(
   () =>
     new Plugin({
-      key: new PluginKey('folio-syntax-reveal'),
+      key: new PluginKey('marq-syntax-reveal'),
       props: { decorations },
     })
 )

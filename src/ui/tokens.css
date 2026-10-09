@@ -114,7 +114,7 @@
 }
 
 /* Crepe (menus, handles, toolbars) reads its own variables; derive them from
-   Folio's tokens so there is still a single theme layer. */
+   Marq's tokens so there is still a single theme layer. */
 .milkdown {
   --crepe-color-background: var(--color-bg);
   --crepe-color-on-background: var(--color-text);

@@ -1,8 +1,8 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
-  "productName": "Folio",
+  "productName": "Marq",
   "version": "0.1.0",
-  "identifier": "co.ooocorp.folio",
+  "identifier": "co.ooocorp.marq",
   "build": {
     "frontendDist": "../dist",
     "devUrl": "http://localhost:1420",

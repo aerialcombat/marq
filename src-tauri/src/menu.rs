@@ -38,8 +38,8 @@ pub fn build<R: Runtime>(app: &AppHandle<R>, recent: &[PathBuf]) -> tauri::Resul
 
     #[cfg(target_os = "macos")]
     menu.append(
-        &SubmenuBuilder::new(app, "Folio")
-            .item(&PredefinedMenuItem::about(app, Some("About Folio"), None)?)
+        &SubmenuBuilder::new(app, "Marq")
+            .item(&PredefinedMenuItem::about(app, Some("About Marq"), None)?)
             .separator()
             .item(&PredefinedMenuItem::services(app, None)?)
             .separator()
@@ -47,7 +47,7 @@ pub fn build<R: Runtime>(app: &AppHandle<R>, recent: &[PathBuf]) -> tauri::Resul
             .item(&PredefinedMenuItem::hide_others(app, None)?)
             .item(&PredefinedMenuItem::show_all(app, None)?)
             .separator()
-            .item(&item(app, "app.quit", "Quit Folio", Some("CmdOrCtrl+Q"))?)
+            .item(&item(app, "app.quit", "Quit Marq", Some("CmdOrCtrl+Q"))?)
             .build()?,
     )?;
 

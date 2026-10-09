@@ -3,7 +3,7 @@
 
 export type ThemePreference = 'system' | 'light' | 'dark'
 
-const KEY = 'folio.preferences'
+const KEY = 'marq.preferences'
 
 interface Preferences {
   theme: ThemePreference

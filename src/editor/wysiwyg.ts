@@ -1,4 +1,4 @@
-// The WYSIWYG surface: Milkdown with Folio's plugins and command mapping.
+// The WYSIWYG surface: Milkdown with Marq's plugins and command mapping.
 
 import type { CmdKey } from '@milkdown/kit/core'
 import type { Ctx } from '@milkdown/kit/ctx'
@@ -68,7 +68,7 @@ export async function createWysiwygEditor(opts: WysiwygOptions): Promise<Documen
   const changeNotifier = $prose(
     () =>
       new Plugin({
-        key: new PluginKey('folio-change'),
+        key: new PluginKey('marq-change'),
         view: () => ({
           update(view, prev) {
             if (!view.state.doc.eq(prev.doc)) opts.onChange()

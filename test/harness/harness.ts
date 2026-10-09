@@ -7,7 +7,7 @@ import { clearMocks, mockConvertFileSrc, mockIPC, mockWindows } from '@tauri-app
 const files = new Map<string, string>([
   [
     '/docs/sample.md',
-    `Folio Harness
+    `Marq Harness
 =============
 
 A paragraph with *emphasis*, __strong__, \`code\` and a [link](https://example.com).

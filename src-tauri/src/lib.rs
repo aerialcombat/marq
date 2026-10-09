@@ -251,7 +251,7 @@ pub fn run() {
             }
         })
         .build(tauri::generate_context!())
-        .expect("error while building Folio")
+        .expect("error while building Marq")
         .run(|app, event| match event {
             // macOS convention: the app stays running with no windows open.
             RunEvent::ExitRequested { api, code: None, .. }

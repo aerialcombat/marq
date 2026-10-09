@@ -30,7 +30,7 @@ function fix(parent: Parent, source: string) {
 }
 
 export const remarkDollarText = $remark(
-  'folioDollarText',
+  'marqDollarText',
   () => () => (tree: Root, file: { value?: unknown }) => {
     if (typeof file.value === 'string') fix(tree, file.value)
   }
