@@ -5,14 +5,42 @@
 
 import type { MilkdownPlugin } from '@milkdown/kit/ctx'
 import type { Node } from '@milkdown/kit/prose/model'
+import { Plugin, PluginKey } from '@milkdown/kit/prose/state'
 import { Decoration } from '@milkdown/kit/prose/view'
 import { upload, uploadConfig } from '@milkdown/kit/plugin/upload'
+import { $prose } from '@milkdown/kit/utils'
 import { isImage } from '../core/assets'
 
 /** Save an image; resolves to its Markdown src, or null if it was not saved. Never rejects. */
 export type ImageStore = (file: File) => Promise<string | null>
 
+/**
+ * The upload plugin takes over any paste that carries files, images or not.
+ * When none is an image (e.g. a PDF copied in the file manager), paste the
+ * clipboard's text instead, as a normal paste would.
+ */
+const pasteNonImagesAsText = $prose(
+  () =>
+    new Plugin({
+      key: new PluginKey('marq-paste-non-images'),
+      props: {
+        handlePaste(view, event) {
+          const data = event.clipboardData
+          const files = Array.from(data?.files ?? [])
+          if (!data || files.length === 0 || files.some(isImage)) return false
+          const html = data.getData('text/html')
+          const text = data.getData('text/plain')
+          if (html) view.pasteHTML(html)
+          else if (text) view.pasteText(text)
+          return true
+        },
+      },
+    })
+)
+
 export const imageUpload = (store: ImageStore): MilkdownPlugin[] => [
+  // Must precede the upload plugin, whose paste handler would claim the event.
+  pasteNonImagesAsText,
   ...upload,
   (ctx) => () => {
     ctx.update(uploadConfig.key, (prev) => ({

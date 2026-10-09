@@ -116,6 +116,22 @@ test.describe('image paste & drop', () => {
     expect(await images(page).first().getAttribute('src')).toContain(encodeURIComponent(`/docs/${src}`))
   })
 
+  test('pasting a non-image file pastes its text instead', async ({ page }) => {
+    await openDoc(page, 'Look:\n')
+    await caretAfter(page, 'Look:')
+    await page.evaluate(() => {
+      const data = new DataTransfer()
+      data.items.add(new File(['%PDF'], 'report.pdf', { type: 'application/pdf' }))
+      data.setData('text/plain', 'report.pdf')
+      document.querySelector('.ProseMirror')!.dispatchEvent(
+        new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true })
+      )
+    })
+    await expect(editor(page)).toContainText('Look:report.pdf')
+    expect(await invoked(page, 'write_asset')).toHaveLength(0)
+    expect(await save(page)).toBe('Look:report.pdf\n')
+  })
+
   test('two images in the same second get distinct names', async ({ page }) => {
     await openDoc(page, 'A\n')
     await caretAfter(page, 'A')
