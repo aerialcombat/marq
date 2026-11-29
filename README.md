@@ -35,6 +35,8 @@ And Marq **never rewrites your file behind your back**. Many editors tidy up a w
 
 ## Take a look
 
+<p align="center"><img src="docs/media/mac-app.png" width="560" alt="The Marq app on a Mac, in the dark theme, showing a welcome document"><br><sub>The Mac app</sub></p>
+
 <table>
   <tr>
     <td width="50%"><img src="docs/media/editor-light.png" alt="A document in Marq's light theme with a heading, a tip box, a checklist and a table"></td>

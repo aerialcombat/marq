@@ -35,6 +35,8 @@ Mac と Windows で使える、静かで集中できる Markdown エディタ。
 
 ## スクリーンショット
 
+<p align="center"><img src="docs/media/mac-app.png" width="560" alt="Mac 版 Marq アプリ（ダークテーマ）でウェルカム文書を表示している様子"><br><sub>Mac アプリ</sub></p>
+
 <table>
   <tr>
     <td width="50%"><img src="docs/media/editor-light.png" alt="ライトテーマの Marq。見出し、ヒントボックス、チェックリスト、表を含む文書"></td>

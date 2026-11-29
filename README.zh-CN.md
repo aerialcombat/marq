@@ -35,6 +35,8 @@
 
 ## 看看效果
 
+<p align="center"><img src="docs/media/mac-app.png" width="560" alt="Mac 上的 Marq 应用（深色主题），显示欢迎文档"><br><sub>Mac 应用</sub></p>
+
 <table>
   <tr>
     <td width="50%"><img src="docs/media/editor-light.png" alt="浅色主题下的 Marq 文档，包含标题、提示框、待办清单和表格"></td>
