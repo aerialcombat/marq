@@ -1,0 +1,10 @@
+[Unit]
+Description=marq.lol web editor: static files from ~/marq-site/current on 127.0.0.1:8482
+
+[Service]
+ExecStart=/usr/bin/python3 -m http.server 8482 --bind 127.0.0.1 --directory /home/deej/marq-site/current
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target
