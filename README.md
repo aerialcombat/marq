@@ -9,7 +9,7 @@
 A calm, distraction-free Markdown editor for Mac and Windows.<br>
 Write and see your formatting at the same time. No split preview, no clutter.
 
-**English** · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
+**English** · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
 
 [**Try it in your browser**](https://marq.lol) · [**Download for Mac**](https://github.com/aerialcombat/marq/releases/latest) · [**Download for Windows**](https://github.com/aerialcombat/marq/releases/latest)
 
