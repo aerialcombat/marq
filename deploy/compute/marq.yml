@@ -1,0 +1,8 @@
+tunnel: 2cd61952-414b-4e98-a7b8-22a5a53357ab
+credentials-file: /home/deej/.cloudflared/2cd61952-414b-4e98-a7b8-22a5a53357ab.json
+ingress:
+  - hostname: marq.lol
+    service: http://127.0.0.1:8482
+  - hostname: www.marq.lol
+    service: http://127.0.0.1:8482
+  - service: http_status:404

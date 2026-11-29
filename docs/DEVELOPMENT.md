@@ -16,7 +16,7 @@ CI=true npm run tauri build -- --bundles app,dmg   # release .app + .dmg
 
 ### Web viewer
 
-The same editor in a plain browser, as a static site (for marq.sh). Open a file
+The same editor in a plain browser, as a static site, live at [marq.lol](https://marq.lol). Open a file
 by dropping it, picking it, pasting Markdown, or with `?url=<https link>`
 (GitHub `blob` and gist links are turned into raw URLs; the host must allow
 CORS). Chromium saves back to the opened file (File System Access API); other
@@ -26,6 +26,7 @@ browsers download the `.md`. Files never leave the browser.
 npm run dev:web          # http://localhost:1431/
 npm run build:web        # → dist-web/ (relative paths; host anywhere)
 npm run preview:web
+scripts/deploy-web.sh    # publish to marq.lol (see deploy/compute/README.md)
 ```
 
 Shortcuts: ⌘/Ctrl+S save, ⇧⌘/Ctrl+S save as, ⌘/Ctrl+O open, ⌘/Ctrl+/ source mode.

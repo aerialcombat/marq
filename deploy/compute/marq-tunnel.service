@@ -1,0 +1,11 @@
+[Unit]
+Description=Cloudflare Tunnel marq: marq.lol, www.marq.lol -> 127.0.0.1:8482 (Marq web editor)
+After=network-online.target marq-site.service
+
+[Service]
+ExecStart=/home/deej/.local/bin/cloudflared --no-autoupdate tunnel --config /home/deej/.cloudflared/marq.yml run
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target
