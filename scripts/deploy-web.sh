@@ -27,5 +27,5 @@ ssh "$HOST" "cd $SITE && ln -sfn releases/$REV current.new && mv -T current.new 
   && ls -1dt releases/* | grep -vx "releases/$REV" | tail -n +$KEEP | xargs -r rm -rf"
 
 echo "deploy-web: $REV is live; checking https://marq.lol/"
-code="$(curl -s -o /dev/null -w '%{http_code}' https://marq.lol/)"
+code="$(curl -s -o /dev/null -w '%{http_code}' https://marq.lol/ || true)"
 [ "$code" = 200 ] && echo "deploy-web: OK" || { echo "deploy-web: marq.lol returned $code" >&2; exit 1; }

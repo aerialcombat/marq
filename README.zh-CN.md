@@ -11,7 +11,7 @@
 
 [English](README.md) · **简体中文** · [日本語](README.ja.md)
 
-[**下载 Mac 版**](https://github.com/aerialcombat/marq/releases/latest) · [**下载 Windows 版**](https://github.com/aerialcombat/marq/releases/latest)
+[**在浏览器中试用**](https://marq.lol) · [**下载 Mac 版**](https://github.com/aerialcombat/marq/releases/latest) · [**下载 Windows 版**](https://github.com/aerialcombat/marq/releases/latest)
 
 <img src="docs/media/typing.gif" width="820" alt="在 Marq 中输入 Markdown：标题、粗体、斜体、待办清单和引用在输入时即刻排版">
 
@@ -61,6 +61,10 @@
 <br>
 <sub>点进格式查看标记，切换纯文本视图，再切换主题。<a href="docs/media/tour.mp4">观看完整视频（MP4）</a>。</sub>
 </div>
+
+## 在线试用
+
+打开 [**marq.lol**](https://marq.lol)，无需安装即可在浏览器中使用 Marq。拖入 `.md` 文件、粘贴 Markdown，或粘贴 GitHub 上的文件链接都可以。你的文件只留在你自己的电脑上，不会被上传。在 Chrome 和 Edge 中保存会直接写回原文件，其他浏览器会下载一份副本。
 
 ## 下载
 

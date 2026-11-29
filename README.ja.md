@@ -11,7 +11,7 @@ Mac と Windows で使える、静かで集中できる Markdown エディタ。
 
 [English](README.md) · [简体中文](README.zh-CN.md) · **日本語**
 
-[**Mac 版をダウンロード**](https://github.com/aerialcombat/marq/releases/latest) · [**Windows 版をダウンロード**](https://github.com/aerialcombat/marq/releases/latest)
+[**ブラウザで試す**](https://marq.lol) · [**Mac 版をダウンロード**](https://github.com/aerialcombat/marq/releases/latest) · [**Windows 版をダウンロード**](https://github.com/aerialcombat/marq/releases/latest)
 
 <img src="docs/media/typing.gif" width="820" alt="Marq で Markdown を入力すると、見出し・太字・斜体・チェックリスト・引用が入力したそばから整形される様子">
 
@@ -61,6 +61,10 @@ Mac と Windows で使える、静かで集中できる Markdown エディタ。
 <br>
 <sub>書式をクリックして記号を表示し、プレーンテキスト表示に切り替えてから、テーマを変更します。<a href="docs/media/tour.mp4">動画（MP4）で見る</a>。</sub>
 </div>
+
+## オンラインで試す
+
+[**marq.lol**](https://marq.lol) を開けば、インストールなしでブラウザから Marq を使えます。`.md` ファイルをドロップするか、Markdown を貼り付けるか、GitHub 上のファイルへのリンクを貼り付けてください。ファイルはお使いのコンピュータの中だけで扱われ、アップロードされることはありません。Chrome と Edge では開いたファイルに直接保存され、その他のブラウザではコピーがダウンロードされます。
 
 ## ダウンロード
 

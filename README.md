@@ -11,7 +11,7 @@ Write and see your formatting at the same time. No split preview, no clutter.
 
 **English** · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
 
-[**Download for Mac**](https://github.com/aerialcombat/marq/releases/latest) · [**Download for Windows**](https://github.com/aerialcombat/marq/releases/latest)
+[**Try it in your browser**](https://marq.lol) · [**Download for Mac**](https://github.com/aerialcombat/marq/releases/latest) · [**Download for Windows**](https://github.com/aerialcombat/marq/releases/latest)
 
 <img src="docs/media/typing.gif" width="820" alt="Typing Markdown in Marq: a heading, bold and italic text, a checklist and a quote appear formatted as you type">
 
@@ -61,6 +61,10 @@ And Marq **never rewrites your file behind your back**. Many editors tidy up a w
 <br>
 <sub>Click into formatting to see its markers, switch to plain text and back, then change the theme. <a href="docs/media/tour.mp4">Watch the full video (MP4)</a>.</sub>
 </div>
+
+## Try it online
+
+Open [**marq.lol**](https://marq.lol) to use Marq in your browser, with nothing to install. Drop in a `.md` file, paste Markdown, or paste a link to a file on GitHub. Your files stay on your computer and are never uploaded. In Chrome and Edge, saving writes straight back to the file you opened; other browsers download a copy.
 
 ## Download
 
