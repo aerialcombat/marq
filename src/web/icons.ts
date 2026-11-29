@@ -10,8 +10,9 @@ const paths = {
     '<circle cx="12" cy="12" r="3.5"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/>',
   dark: '<path d="M19.5 14.5A7.5 7.5 0 0 1 9.5 4.5a7.5 7.5 0 1 0 10 10z"/>',
   arrow: '<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>',
-  // The app mark (also web/public/favicon.svg): an M in a rounded tile.
-  logo: '<rect x="2" y="2" width="20" height="20" rx="5" fill="currentColor" stroke="none"/><path d="M7.5 16.5v-9l4.5 5 4.5-5v9" stroke="var(--color-paper)" stroke-width="2"/>',
+  // The app mark (design/icon.svg, web/public/favicon.svg): a serif M over a
+  // highlighter stroke, cropped to the glyph and drawn in currentColor.
+  logo: '<g stroke="none" transform="translate(12 12) scale(0.0455) translate(-512 -508)"><path d="M266 594 L766 580 L758 668 L258 682 Z" fill="var(--color-mark-solid)"/><g fill="currentColor" transform="translate(512 512) scale(0.86) translate(-533 -510)"><rect x="330" y="320" width="52" height="380"/><path d="M336 320 H440 L572 637 L548 700 H494 Z"/><path d="M638 320 H690 L548 700 H496 Z"/><rect x="642" y="320" width="100" height="380"/><rect x="288" y="656" width="136" height="44"/><rect x="598" y="656" width="182" height="44"/><rect x="288" y="320" width="60" height="44"/><rect x="690" y="320" width="90" height="44"/></g></g>',
 } as const
 
 export type IconName = keyof typeof paths

@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="design/icon.svg" width="88" alt="Marq icon">
+<img src="design/icon-rounded.svg" width="96" alt="Marq icon">
 
 # Marq
 

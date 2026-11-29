@@ -88,6 +88,7 @@
   --color-ink: #1f2328;
   --color-on-ink: #ffffff;
   --color-mark: rgba(255, 208, 0, 0.45);
+  --color-mark-solid: #ffd000;
   --color-grid: rgba(31, 35, 40, 0.08);
   --color-glow: rgba(9, 105, 218, 0.1);
   --shadow-3: 0 0 0 1px rgba(31, 35, 40, 0.06), 0 2px 4px rgba(31, 35, 40, 0.04), 0 24px 48px -12px rgba(31, 35, 40, 0.18),
@@ -137,6 +138,7 @@
     --color-ink: #eceef1;
     --color-on-ink: #161719;
     --color-mark: rgba(250, 204, 21, 0.3);
+    --color-mark-solid: #e0b100;
     --color-grid: rgba(255, 255, 255, 0.07);
     --color-glow: rgba(88, 166, 255, 0.12);
     --shadow-3: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 24px 48px -12px rgba(0, 0, 0, 0.6), 0 48px 96px -24px rgba(0, 0, 0, 0.5);
@@ -185,6 +187,7 @@
   --color-ink: #eceef1;
   --color-on-ink: #161719;
   --color-mark: rgba(250, 204, 21, 0.3);
+  --color-mark-solid: #e0b100;
   --color-grid: rgba(255, 255, 255, 0.07);
   --color-glow: rgba(88, 166, 255, 0.12);
   --shadow-3: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 24px 48px -12px rgba(0, 0, 0, 0.6), 0 48px 96px -24px rgba(0, 0, 0, 0.5);

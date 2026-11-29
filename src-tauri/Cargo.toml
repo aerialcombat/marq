@@ -1,6 +1,6 @@
 [package]
 name = "marq"
-version = "0.1.0"
+version = "0.1.1"
 description = "A fluid WYSIWYG Markdown editor"
 edition = "2024"
 rust-version = "1.90"
