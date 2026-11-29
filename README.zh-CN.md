@@ -9,7 +9,7 @@
 一款安静、专注的 Markdown 编辑器，支持 Mac 和 Windows。<br>
 边写边看排版效果，没有分栏预览，也没有多余的干扰。
 
-[English](README.md) · **简体中文** · [日本語](README.ja.md)
+[English](README.md) · **简体中文** · [日本語](README.ja.md) · [한국어](README.ko.md)
 
 [**在浏览器中试用**](https://marq.lol) · [**下载 Mac 版**](https://github.com/aerialcombat/marq/releases/latest) · [**下载 Windows 版**](https://github.com/aerialcombat/marq/releases/latest)
 

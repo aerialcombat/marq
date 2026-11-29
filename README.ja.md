@@ -9,7 +9,7 @@
 Mac と Windows で使える、静かで集中できる Markdown エディタ。<br>
 書きながら仕上がりが見えます。分割プレビューも、余計なものもありません。
 
-[English](README.md) · [简体中文](README.zh-CN.md) · **日本語**
+[English](README.md) · [简体中文](README.zh-CN.md) · **日本語** · [한국어](README.ko.md)
 
 [**ブラウザで試す**](https://marq.lol) · [**Mac 版をダウンロード**](https://github.com/aerialcombat/marq/releases/latest) · [**Windows 版をダウンロード**](https://github.com/aerialcombat/marq/releases/latest)
 
