@@ -1,92 +1,94 @@
+<div align="center">
+
+<img src="design/icon.svg" width="88" alt="Marq icon">
+
 # Marq
 
-A fluid, Typora-style WYSIWYG Markdown editor for macOS and Windows, built on
-Tauri 2 and Milkdown (ProseMirror).
+**Markdown, beautifully marked up.**
 
-**Core promise: Marq never reformats your file.** Blocks you did not edit are
-written back byte-for-byte; only edited blocks are regenerated, in your
-document's own style (bullet, emphasis and fence markers are detected).
-Line endings, BOM and front matter are preserved.
+A calm, distraction-free Markdown editor for Mac and Windows.<br>
+Write and see your formatting at the same time. No split preview, no clutter.
 
-## Develop
+**English** · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
 
-```sh
-npm install
-npm run tauri dev        # run the app
-npm test                 # unit + fidelity tests
-FIDELITY_CORPUS=~/notes npm test   # also round-trip/edit every .md in a folder
-npm run test:e2e         # end-to-end: editing, menus, saving, prompts (headless Chromium)
-npm run typecheck
-CI=true npm run tauri build -- --bundles app,dmg   # release .app + .dmg
-```
+[**Download for Mac**](https://github.com/aerialcombat/marq/releases/latest) · [**Download for Windows**](https://github.com/aerialcombat/marq/releases/latest)
 
-### Web viewer
+<img src="docs/media/typing.gif" width="820" alt="Typing Markdown in Marq: a heading, bold and italic text, a checklist and a quote appear formatted as you type">
 
-The same editor in a plain browser, as a static site (for marq.sh). Open a file
-by dropping it, picking it, pasting Markdown, or with `?url=<https link>`
-(GitHub `blob` and gist links are turned into raw URLs; the host must allow
-CORS). Chromium saves back to the opened file (File System Access API); other
-browsers download the `.md`. Files never leave the browser.
+</div>
 
-```sh
-npm run dev:web          # http://localhost:1431/
-npm run build:web        # → dist-web/ (relative paths; host anywhere)
-npm run preview:web
-```
+## Why Marq?
 
-Shortcuts: ⌘/Ctrl+S save, ⇧⌘/Ctrl+S save as, ⌘/Ctrl+O open, ⌘/Ctrl+/ source mode.
-Web e2e tests live in `test/web` (projects `web-chromium`, `web-webkit`).
+Most Markdown editors make you pick between a raw text pane and a preview. Marq gives you one page: you type Markdown and it looks like a finished document straight away.
 
-Browser harness (real frontend against Tauri's IPC mocks, in-memory files):
-`npm run dev`, then open `http://localhost:1420/test/harness/?file=/corpus/kitchen-sink.md`.
-Add `&platform=windows` to emulate the Windows webview (asset URLs, `C:\` save paths).
+And Marq **never rewrites your file behind your back**. Many editors tidy up a whole file when they save it: they swap `*` for `-`, re-wrap lines, change spacing. Marq only changes the lines you actually edited. Everything else is saved exactly as it was, so your notes stay clean in Git, Obsidian, GitHub or wherever else you keep them.
 
-## Windows
+## What you can do
 
-Installers: NSIS `-setup.exe` (per-user, no admin prompt) and MSI (per-machine,
-for managed deployment). Both register `.md`/`.markdown`/`.mdown`/`.mkd`. WebView2
-is preinstalled on Windows 11 and current Windows 10; on machines without it the
-installer silently downloads the bootstrapper.
+- ✍️ **Write and see the result as you type.** Headings, **bold**, *italic*, lists and quotes turn into formatting the moment you type them.
+- 👀 **Peek at the Markdown when you need it.** Click into any formatting to see its `**markers**`, or press <kbd>⌘</kbd> <kbd>/</kbd> (<kbd>Ctrl</kbd> <kbd>/</kbd> on Windows) for the plain text.
+- ✅ **Checklists, tables and callouts.** Tick off tasks, build tables, and add tip, note and warning boxes.
+- ➗ **Math, code and diagrams.** Formulas, highlighted code, and Mermaid diagrams drawn as you write.
+- 🖼️ **Images that just work.** Paste or drag an image in. Marq saves it in an `assets` folder next to your document.
+- 🌗 **Light and dark.** Marq follows your system theme, or you can choose one.
+- 📄 **Your files stay plain text.** No account, no cloud, no lock-in. Marq opens `.md` files, and you can open them in any other app too.
 
-On Windows (needs [Rust, VS Build Tools, WebView2](https://v2.tauri.app/start/prerequisites/)):
+## Take a look
 
-```powershell
-npm ci
-npm test; npm run test:e2e; cd src-tauri; cargo test; cd ..
-$env:CI="true"; npx tauri build --bundles nsis,msi   # src-tauri/target/release/bundle/{nsis,msi}
-```
+<table>
+  <tr>
+    <td width="50%"><img src="docs/media/editor-light.png" alt="A document in Marq's light theme with a heading, a tip box, a checklist and a table"></td>
+    <td width="50%"><img src="docs/media/editor-dark.png" alt="The same document in Marq's dark theme"></td>
+  </tr>
+  <tr>
+    <td align="center">Light</td>
+    <td align="center">Dark</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/media/editor-lower-light.png" alt="Math, a highlighted code block and a Mermaid diagram rendered in Marq"></td>
+    <td width="50%"><img src="docs/media/source-light.png" alt="Source mode showing the plain Markdown behind the document"></td>
+  </tr>
+  <tr>
+    <td align="center">Math, code and diagrams</td>
+    <td align="center">Plain-text view (<kbd>⌘</kbd> <kbd>/</kbd>)</td>
+  </tr>
+</table>
 
-Cross-build the NSIS installer from macOS (experimental in Tauri; MSI needs Windows):
+<div align="center">
+<img src="docs/media/source-and-theme.gif" width="820" alt="Clicking into bold text shows its markers, ⌘/ switches to plain text and back, and the theme switches to dark">
+<br>
+<sub>Click into formatting to see its markers, switch to plain text and back, then change the theme. <a href="docs/media/tour.mp4">Watch the full video (MP4)</a>.</sub>
+</div>
 
-```sh
-rustup target add x86_64-pc-windows-msvc
-cargo install --locked cargo-xwin
-brew install nsis llvm lld
-PATH="$(brew --prefix llvm)/bin:$(brew --prefix lld)/bin:$PATH" CI=true \
-  npx tauri build --runner cargo-xwin --target x86_64-pc-windows-msvc --bundles nsis
-# → src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/Marq_<version>_x64-setup.exe
-```
+## Download
 
-The cross-built installer is unsigned; SmartScreen will warn until it is code-signed.
+Get the latest version from the [**Releases page**](https://github.com/aerialcombat/marq/releases/latest).
 
-## Architecture
-
-| Layer | Path | Role |
+| | File | Notes |
 |---|---|---|
-| Fidelity core | `src/core/` | Preserving serializer (`fidelity.ts`), style detection, text-file conventions, Milkdown assembly |
-| Editor surfaces | `src/editor/` | WYSIWYG (Milkdown + syntax reveal, task toggle, image view) and source (CodeMirror), behind one `DocumentEditor` contract |
-| App | `src/app/` | Per-window document session (open/save/dirty/mode), paths, preferences |
-| Platform | `src/platform/host.ts` | The only module that talks to Tauri; `webHost.ts` implements the same `Host` for browsers |
-| Web viewer | `src/web/`, `web/` | Browser entry: landing page, open (drop/picker/paste/URL), save or download |
-| Styles | `src/ui/` | Design tokens (`tokens.css`), chrome, document typography |
-| Native shell | `src-tauri/` | Windows, native menus, atomic file writes, Open Recent, file associations |
+| **Mac** (Apple silicon: M1 and newer) | `Marq_…_aarch64.dmg` | Open the `.dmg` and drag Marq into Applications. |
+| **Windows 10 / 11** | `Marq_…_x64-setup.exe` | Run the installer. No admin rights needed. |
 
-### How fidelity works
+> [!NOTE]
+> Marq is an early release and the downloads aren't signed by Apple or Microsoft yet, so you will see a warning the first time you open it.
+>
+> - **Mac:** If macOS says Marq can't be opened, go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway**.
+> - **Windows:** If SmartScreen appears, click **More info → Run anyway**.
 
-On load the source is split into top-level block segments (mdast positions).
-Each segment gets a canonical key — the serializer's output for that block.
-On save, current blocks are aligned to original segments by key (LCS); matched
-blocks emit their original text, unmatched runs are serialized. The result is
-reparsed and verified; if splicing would change structure (e.g. adjacent lists
-merging), the neighbours of each edit are regenerated too, and as a last resort
-the whole document is serialized. Saving never alters document structure.
+After you install it, Marq can open `.md` files straight from Finder or File Explorer.
+
+## Keyboard shortcuts
+
+| Action | Mac | Windows |
+|---|---|---|
+| Bold / italic | <kbd>⌘</kbd> <kbd>B</kbd> / <kbd>⌘</kbd> <kbd>I</kbd> | <kbd>Ctrl</kbd> <kbd>B</kbd> / <kbd>Ctrl</kbd> <kbd>I</kbd> |
+| Insert a block (heading, table, callout…) | type <kbd>/</kbd> on an empty line | type <kbd>/</kbd> on an empty line |
+| Show plain text | <kbd>⌘</kbd> <kbd>/</kbd> | <kbd>Ctrl</kbd> <kbd>/</kbd> |
+| Open | <kbd>⌘</kbd> <kbd>O</kbd> | <kbd>Ctrl</kbd> <kbd>O</kbd> |
+| Save / Save as | <kbd>⌘</kbd> <kbd>S</kbd> / <kbd>⇧</kbd> <kbd>⌘</kbd> <kbd>S</kbd> | <kbd>Ctrl</kbd> <kbd>S</kbd> / <kbd>Shift</kbd> <kbd>Ctrl</kbd> <kbd>S</kbd> |
+
+## For developers
+
+Marq is built with [Tauri](https://tauri.app) and [Milkdown](https://milkdown.dev). There is also a browser version that runs as a static site. Build steps, tests and architecture notes are in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+
+Found a bug or have an idea? [Open an issue](https://github.com/aerialcombat/marq/issues).
