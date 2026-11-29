@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Desktop (macOS/Windows) and web version of icon.svg: the platform does not
+       mask these, so the rounded tile and its shadow are drawn in, on Apple's
+       1024 grid (824 tile, 100 margin). icon.svg is the full-bleed master. -->
+  <defs>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#1f2328" flood-opacity="0.28"/>
+    </filter>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="#fbfaf7" filter="url(#shadow)"/>
+  <rect x="100.5" y="100.5" width="823" height="823" rx="184.5" fill="none" stroke="#1f2328" stroke-opacity="0.1" stroke-width="2"/>
+  <g transform="translate(512 512) scale(1.0) translate(-512 -512)">
+    <path d="M266 594 L766 580 L758 668 L258 682 Z" fill="#ffd000"/>
+    <g fill="#1f2328"><g transform="translate(512 512) scale(0.86) translate(-533 -510)"><rect x="330" y="320" width="52" height="380"/><path d="M336 320 H440 L572 637 L548 700 H494 Z"/><path d="M638 320 H690 L548 700 H496 Z"/><rect x="642" y="320" width="100" height="380"/><rect x="288" y="656" width="136" height="44"/><rect x="598" y="656" width="182" height="44"/><rect x="288" y="320" width="60" height="44"/><rect x="690" y="320" width="90" height="44"/></g></g>
+  </g>
+</svg>
